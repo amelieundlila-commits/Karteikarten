@@ -9,3 +9,22 @@ Folgende Variablen werden lokal im Browser (`localStorage`) gespeichert (nicht i
 - `DEEPSEEK_MODEL`
 - `JEV_API_KEY`
 
+## Lokal testen (vor dem Push)
+Zum lokalen Testen im Browser einen HTTP-Server starten 
+
+```bash
+python3 -m http.server 8000
+```
+
+Anschließend im Browser `http://localhost:8000` öffnen.
+
+### Daten & Keys einmalig von GitHub Pages nach `localhost` übernehmen
+1. Auf der Live-Seite (GitHub Pages) in der Browser-Konsole ausführen (lädt `local-dev-state.json` herunter):
+   ```js
+   (() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(Object.entries(localStorage)), null, 2)], {type:'application/json'})); a.download = 'local-dev-state.json'; a.click(); })();
+   ```
+2. Die heruntergeladene Datei local-dev-state.json` direkt in diesen Projektordner legen (ist in `.gitignore`, wird also niemals gepusht).
+3. `http://localhost:8000` öffnen/neu laden – alle Karten, Einstellungen und API-Keys werden einmalig automatisch in `localStorage` importiert.
+   *(Um später erneut zu importieren: `localStorage.removeItem('__localDevStateImported')` und Seite neu laden.)*
+
+

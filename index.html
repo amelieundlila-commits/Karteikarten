@@ -114,6 +114,9 @@
         .modal-content textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 12px; margin-top: 8px; outline: none; font-family: monospace; background: var(--card-bg); color: var(--text-main); }
         .modal-content input[type="text"], .modal-content input[type="number"], .modal-content select { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 14px; font-size: 14px; outline: none; background: var(--card-bg); color: var(--text-main); }
         .modal-content input:focus, .modal-content select:focus { border-color: var(--primary); }
+        #card-modal .modal-content { max-width: 680px; width: 94%; }
+        .modal-content textarea.auto-grow { width: 100%; height: auto; min-height: 46px; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 10px; margin: 0 0 14px 0; font-size: 14px; font-family: inherit; line-height: 1.45; resize: none; overflow: hidden; background: var(--card-bg); color: var(--text-main); outline: none; display: block; }
+        .modal-content textarea.auto-grow:focus { border-color: var(--primary); }
         .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
 
         .suggestion-box { background: var(--primary-light); border: 1px dashed var(--primary); padding: 8px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; color: var(--primary-text); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
@@ -152,7 +155,7 @@
         .paper-card { background: var(--card-bg); border-radius: 20px; border: 1px solid var(--border-color); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); overflow: hidden; margin-bottom: 20px; }
         .paper-header { background: var(--paper-head-bg); padding: 12px 24px; font-size: 13px; font-weight: 700; color: var(--paper-head-text); display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--paper-head-border); }
         .paper-body { padding: 28px; background-image: repeating-linear-gradient(var(--card-bg), var(--card-bg) 35px, var(--paper-line) 36px); line-height: 36px; min-height: 200px; }
-        .question-text { font-size: 24px; font-weight: 800; color: var(--text-main); margin-bottom: 12px; line-height: 1.3; }
+        .question-text { font-size: 24px; font-weight: 800; color: var(--text-main); margin-bottom: 12px; line-height: 1.3; white-space: pre-wrap; }
         .answer-input { width: 100%; border: none; background: transparent; font-size: 18px; outline: none; color: var(--text-main); line-height: 36px; font-weight: 500; }
         .speak { cursor: pointer; font-size: 18px; margin-left: 8px; opacity: 0.7; vertical-align: middle; }
         .speak:hover { opacity: 1; }
@@ -160,7 +163,7 @@
         .answer-compare { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
         .answer-row { border-radius: 12px; padding: 10px 16px; line-height: 1.4; border: 2px solid transparent; }
         .answer-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; opacity: 0.85; }
-        .answer-value { font-size: 20px; font-weight: 700; word-break: break-word; }
+        .answer-value { font-size: 20px; font-weight: 700; word-break: break-word; white-space: pre-wrap; }
         .answer-row.mine { background: var(--surface2); color: var(--text-main); border-color: var(--border-color); }
         .answer-row.mine.ok { background: var(--green-bg); color: var(--green-text); border-color: var(--green); }
         .answer-row.mine.close { background: var(--yellow-bg); color: var(--yellow-text); border-color: var(--yellow); }
@@ -282,7 +285,7 @@
 <div id="card-modal" class="modal hidden">
     <div class="modal-content">
         <h3 style="margin-top:0; font-size:20px;" id="card-modal-title">Neue Karteikarte</h3>
-        <input type="text" id="new-card-term" placeholder="Begriff / Frage (z.B. Baum)" oninput="checkDuplicate()">
+        <textarea rows="1" class="auto-grow" id="new-card-term" placeholder="Begriff / Frage (z.B. Baum)" oninput="autoGrow(this); checkDuplicate()"></textarea>
 
         <div id="duplicate-warning" class="dup-box hidden"></div>
 
@@ -291,8 +294,8 @@
             <span style="font-size: 11px; font-weight: 700;">Übernehmen ›</span>
         </div>
 
-        <input type="text" id="new-card-def" placeholder="Übersetzung (mehrere richtige mit / trennen)" oninput="checkTranslation(this.value); checkDuplicate()">
-        <input type="text" id="new-card-note" placeholder="Beispielsatz / Notiz (optional)">
+        <textarea rows="1" class="auto-grow" id="new-card-def" placeholder="Übersetzung (mehrere richtige mit / trennen)" oninput="autoGrow(this); checkTranslation(this.value); checkDuplicate()"></textarea>
+        <textarea rows="1" class="auto-grow" id="new-card-note" placeholder="Beispielsatz / Notiz (optional)" oninput="autoGrow(this)"></textarea>
 
         <label class="img-upload">📷 Bild hinzufügen (optional)
             <input type="file" id="new-card-img" accept="image/*" onchange="handleImage(this)" hidden>
@@ -599,97 +602,10 @@
     }
 
     // =====================================================
-    //  KI-Auswertung (TypeSafe Jev) & Erklärung (DeepSeek)
+    //  KI-Auswertung & Erklärung (DeepSeek)
     // =====================================================
-    const JEV_CONFIG = {
-        endpoint: 'https://api.typesafe.ai/v1/systemone',
-        model: 'jev-latest',
-        buildPayload(card, userAnswer, lenientRules) {
-            const state = {
-                question: getPrompt(card),
-                target_answer: getAnswer(card),
-                student_answer: userAnswer
-            };
-            if (card.note) state.card_note = card.note;
-            const hasLenience = Array.isArray(lenientRules) && lenientRules.length > 0;
-            if (hasLenience) state.grading_lenience_rules = lenientRules;
-
-            return {
-                model: this.model,
-                state,
-                questions: {
-                    answer_evaluation: {
-                        type: 'choice',
-                        instructions: hasLenience
-                            ? 'How well does `student_answer` match `target_answer` as an answer to `question`, while applying `grading_lenience_rules` (any listed terms, details, or alternatives must be ignored or accepted as equivalent)?'
-                            : 'How well does `student_answer` match `target_answer` as an answer to `question`?',
-                        criteria: {
-                            correct: hasLenience
-                                ? 'The student answer conveys the same meaning as the target answer (or matches an acceptable alternative), respecting all rules in `grading_lenience_rules`, with no meaningful errors.'
-                                : 'The student answer conveys the same meaning as the target answer (or matches one of the accepted slash-separated alternatives) with no meaningful errors.',
-                            partially_correct: 'The student answer captures part of the target answer or is close in meaning, but has minor errors, missing details, or notable spelling/grammar mistakes not excused by any lenience rules.',
-                            incorrect: 'The student answer is wrong, means something different from the target answer, is empty, or misses the core meaning.'
-                        }
-                    }
-                }
-            };
-        },
-        mapChoiceToRating(choice) {
-            if (choice === 'correct') return 'richtig';
-            if (choice === 'partially_correct') return 'mittel';
-            if (choice === 'incorrect') return 'falsch';
-            throw new Error('Unerwartete JEV-Antwort: ' + String(choice));
-        }
-    };
-
     function getLocalKey(name) {
         try { return (localStorage.getItem(name) || '').trim(); } catch (e) { return ''; }
-    }
-
-    async function evaluateWithJev(card, userAnswer) {
-        const apiKey = getLocalKey('JEV_API_KEY');
-        if (!apiKey) {
-            throw new Error('Kein JEV_API_KEY im localStorage gefunden. Bitte JEV_API_KEY setzen.');
-        }
-        const trimmed = String(userAnswer || '').trim();
-        if (!trimmed) {
-            return { recommendation: 'falsch', probabilities: null, model: JEV_CONFIG.model };
-        }
-        const lenientRules = getCardLenient(card, direction);
-        const payload = JEV_CONFIG.buildPayload(card, trimmed, lenientRules);
-
-        let res;
-        try {
-            res = await fetch(JEV_CONFIG.endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + apiKey
-                },
-                body: JSON.stringify(payload)
-            });
-        } catch (err) {
-            throw new Error('JEV-Anfrage fehlgeschlagen (Netzwerk/CORS): ' + (err && err.message ? err.message : String(err)));
-        }
-
-        let data = null;
-        try { data = await res.json(); } catch (e) {}
-        console.debug('[JEV]', { payload, status: res.status, data });
-
-        if (!res.ok) {
-            const detail = data && data.detail ? (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : res.statusText;
-            throw new Error('JEV-Fehler (' + res.status + '): ' + detail);
-        }
-
-        const ans = data && data.answers && data.answers.answer_evaluation;
-        if (!ans || ans.type !== 'choice' || !ans.choice) {
-            throw new Error('Ungültige Antwort von JEV erhalten.');
-        }
-        return {
-            recommendation: JEV_CONFIG.mapChoiceToRating(ans.choice),
-            probabilities: ans.probabilities || null,
-            model: data.model || JEV_CONFIG.model
-        };
     }
 
     function buildDeepSeekUrl(baseUrl) {
@@ -699,7 +615,7 @@
         return clean + '/v1/chat/completions';
     }
 
-    async function explainWithDeepSeek(card, userAnswer) {
+    async function callDeepSeek(messages, opts) {
         const apiKey = getLocalKey('DEEPSEEK_API_KEY');
         if (!apiKey) {
             throw new Error('Kein DEEPSEEK_API_KEY im localStorage gefunden. Bitte DEEPSEEK_API_KEY setzen.');
@@ -708,21 +624,7 @@
         const model = getLocalKey('DEEPSEEK_MODEL') || 'deepseek-chat';
         const endpoint = buildDeepSeekUrl(baseUrl);
 
-        const promptText = getPrompt(card);
-        const targetText = getAnswer(card);
-        const userText = String(userAnswer || '').trim() || '(keine Antwort eingegeben)';
-
-        const messages = [
-            {
-                role: 'system',
-                content: 'Du erklärst Lerninhalte so einfach, wie man sie einem 10-Jährigen erklärt (ELI10). Antworte auf Deutsch in genau 3 kurzen, klaren Sätzen ohne Überschriften und ohne Aufzählungszeichen. Erkläre kurz, warum die gegebene Antwort nicht ganz passt und wie man sich die richtige Zielantwort leicht verstehen und merken kann.'
-            },
-            {
-                role: 'user',
-                content: 'Frage: ' + promptText + '\nZielantwort: ' + targetText + '\nMeine Antwort: ' + userText + (card.note ? '\nNotiz zur Karte: ' + card.note : '')
-            }
-        ];
-
+        const body = Object.assign({ model, messages, temperature: 0.2 }, opts || {});
         let res;
         try {
             res = await fetch(endpoint, {
@@ -731,7 +633,7 @@
                     'Content-Type': 'application/json',
                     'Authorization': 'Bearer ' + apiKey
                 },
-                body: JSON.stringify({ model, messages, temperature: 0.4 })
+                body: JSON.stringify(body)
             });
         } catch (err) {
             throw new Error('DeepSeek-Anfrage fehlgeschlagen (Netzwerk/CORS): ' + (err && err.message ? err.message : String(err)));
@@ -746,9 +648,76 @@
 
         const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
         if (!content) {
-            throw new Error('DeepSeek hat keine Erklärung zurückgegeben.');
+            throw new Error('DeepSeek hat keine Antwort zurückgegeben.');
         }
         return content.trim();
+    }
+
+    async function evaluateWithAi(card, userAnswer) {
+        const apiKey = getLocalKey('DEEPSEEK_API_KEY');
+        if (!apiKey) {
+            throw new Error('Kein DEEPSEEK_API_KEY im localStorage gefunden. Bitte DEEPSEEK_API_KEY setzen.');
+        }
+        const trimmed = String(userAnswer || '').trim();
+        if (!trimmed) {
+            return { recommendation: 'falsch' };
+        }
+        const lenientRules = getCardLenient(card, direction);
+        const hasLenience = lenientRules.length > 0;
+
+        const systemPrompt = [
+            'Du bewertest eine Karteikarten-Antwort im Prüfungsmodus.',
+            'Antworte ausschließlich als JSON-Objekt im Format {"rating":"richtig"} oder {"rating":"mittel"} oder {"rating":"falsch"}.',
+            'Regeln:',
+            '- "richtig": Die Antwort trifft die Bedeutung der Zielantwort (oder einer mit "/" getrennten Alternative) korrekt ohne wesentliche Fehler.',
+            '- "mittel": Die Antwort ist teilweise richtig oder sehr nah dran, hat aber kleinere Fehler, fehlende Teile oder deutliche Schreib-/Grammatikfehler.',
+            '- "falsch": Die Antwort ist falsch, bedeutet etwas anderes oder verfehlt den Kern der Zielantwort.',
+            hasLenience ? '- WICHTIG (Nachsichtige Bewertung): Berücksichtige unbedingt alle angegebenen Ausnahmen/Regeln. Begriffe oder Details, die ignoriert oder zusätzlich erlaubt werden sollen, dürfen NICHT als Fehler gewertet werden.' : ''
+        ].filter(Boolean).join('\n');
+
+        const userLines = [
+            'Frage: ' + getPrompt(card),
+            'Zielantwort: ' + getAnswer(card),
+            'Antwort des Nutzers: ' + trimmed
+        ];
+        if (card.note) userLines.push('Notiz zur Karte: ' + card.note);
+        if (hasLenience) userLines.push('Nachsichtige Bewertungsregeln (ignorieren / zusätzlich erlauben): ' + JSON.stringify(lenientRules));
+
+        const raw = await callDeepSeek([
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userLines.join('\n') }
+        ], { temperature: 0, response_format: { type: 'json_object' } });
+
+        let rating = '';
+        try {
+            const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+            const parsed = JSON.parse(cleaned);
+            rating = String(parsed.rating || '').trim().toLowerCase();
+        } catch (e) {
+            const m = raw.toLowerCase().match(/\b(richtig|mittel|falsch)\b/);
+            if (m) rating = m[1];
+        }
+        if (rating !== 'richtig' && rating !== 'mittel' && rating !== 'falsch') {
+            throw new Error('Unerwartete KI-Bewertung: ' + raw);
+        }
+        return { recommendation: rating };
+    }
+
+    async function explainWithDeepSeek(card, userAnswer) {
+        const promptText = getPrompt(card);
+        const targetText = getAnswer(card);
+        const userText = String(userAnswer || '').trim() || '(keine Antwort eingegeben)';
+
+        return await callDeepSeek([
+            {
+                role: 'system',
+                content: 'Du erklärst Lerninhalte so einfach, wie man sie einem 10-Jährigen erklärt (ELI10). Antworte auf Deutsch in genau 3 kurzen, klaren Sätzen ohne Überschriften und ohne Aufzählungszeichen. Erkläre kurz, warum die gegebene Antwort nicht ganz passt und wie man sich die richtige Zielantwort leicht verstehen und merken kann.'
+            },
+            {
+                role: 'user',
+                content: 'Frage: ' + promptText + '\nZielantwort: ' + targetText + '\nMeine Antwort: ' + userText + (card.note ? '\nNotiz zur Karte: ' + card.note : '')
+            }
+        ], { temperature: 0.4 });
     }
 
     // =====================================================
@@ -995,14 +964,14 @@
         let mineLabel = 'Deine Antwort';
         if (quiz.flipped) {
             if (jev.status === 'loading') {
-                mineLabel = 'Deine Antwort · JEV wertet aus …';
+                mineLabel = 'Deine Antwort · KI wertet aus …';
             } else if (jev.status === 'error') {
                 mineCls = 'nok';
-                mineLabel = 'Deine Antwort · JEV-Fehler';
+                mineLabel = 'Deine Antwort · KI-Fehler';
             } else if (jev.status === 'done') {
-                if (suggest === 'richtig') { mineCls = 'ok'; mineLabel = 'Deine Antwort · ✓ JEV: richtig'; }
-                else if (suggest === 'mittel') { mineCls = 'close'; mineLabel = 'Deine Antwort · ≈ JEV: mittel'; }
-                else if (suggest === 'falsch') { mineCls = 'nok'; mineLabel = 'Deine Antwort · ✗ JEV: falsch'; }
+                if (suggest === 'richtig') { mineCls = 'ok'; mineLabel = 'Deine Antwort · ✓ KI: richtig'; }
+                else if (suggest === 'mittel') { mineCls = 'close'; mineLabel = 'Deine Antwort · ≈ KI: mittel'; }
+                else if (suggest === 'falsch') { mineCls = 'nok'; mineLabel = 'Deine Antwort · ✗ KI: falsch'; }
             }
         }
 
@@ -1030,7 +999,7 @@
         if (quiz.flipped && jev.status === 'error') {
             belowCardHtml += `
                 <div class="ai-box error">
-                    <div class="ai-box-title">JEV-Auswertung fehlgeschlagen</div>
+                    <div class="ai-box-title">KI-Auswertung fehlgeschlagen</div>
                     <div>${esc(jev.error)}</div>
                 </div>`;
         }
@@ -1297,12 +1266,12 @@
         quiz.jev = { status: 'loading', recommendation: null, probabilities: null, error: null };
         render();
         try {
-            const result = await evaluateWithJev(card, quiz.userAnswer);
+            const result = await evaluateWithAi(card, quiz.userAnswer);
             if (seq !== quiz.evalSeq || view.name !== 'quiz' || !quiz.flipped) return;
             quiz.jev = {
                 status: 'done',
                 recommendation: result.recommendation,
-                probabilities: result.probabilities,
+                probabilities: null,
                 error: null
             };
         } catch (err) {
@@ -1511,10 +1480,21 @@
             box.classList.remove('hidden');
         } else { box.classList.add('hidden'); }
     }
+    function autoGrow(el) {
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = Math.max(46, el.scrollHeight) + 'px';
+    }
+    function autoGrowCardFields() {
+        ['new-card-term', 'new-card-def', 'new-card-note'].forEach(id => autoGrow(document.getElementById(id)));
+    }
+
     function applyTranslation() {
         const val = document.getElementById('new-card-term').value.toLowerCase().trim();
         if (dictionary[val]) {
-            document.getElementById('new-card-def').value = dictionary[val];
+            const defEl = document.getElementById('new-card-def');
+            defEl.value = dictionary[val];
+            autoGrow(defEl);
             document.getElementById('translation-suggestion').classList.add('hidden');
         }
     }
@@ -1626,6 +1606,7 @@
         document.getElementById('translation-suggestion').classList.add('hidden');
         clearImage();
         checkDuplicate();
+        autoGrowCardFields();
         document.getElementById('new-card-term').focus();
     }
     function toggleCardModal(s) {
@@ -1640,6 +1621,7 @@
         }
         updateCardModalMode();
         checkDuplicate();
+        autoGrowCardFields();
     }
     function editCard(cIdx) {
         const f = getFolder(view.currentFolderId);
@@ -1774,8 +1756,31 @@
         if (e.key === "3") rateQuizCard('falsch');
     });
 
+    async function tryAutoImportLocalDevState() {
+        const host = location.hostname;
+        if (host !== 'localhost' && host !== '127.0.0.1') return;
+        try {
+            if (localStorage.getItem('__localDevStateImported') === '1') return;
+            const res = await fetch('./local-dev-state.json', { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data || typeof data !== 'object') return;
+            Object.keys(data).forEach(k => {
+                if (typeof data[k] === 'string') localStorage.setItem(k, data[k]);
+            });
+            localStorage.setItem('__localDevStateImported', '1');
+            try { appData = JSON.parse(localStorage.getItem('karteiFullData')); } catch (e) { appData = null; }
+            ensureData();
+            try { setup.shuffle = localStorage.getItem('karteiShuffle') === '1'; } catch (e) {}
+            try { direction = localStorage.getItem('karteiDirection') === 'rev' ? 'rev' : 'fwd'; } catch (e) {}
+            applyTheme();
+            render();
+        } catch (e) {}
+    }
+
     applyTheme();
     render();
+    tryAutoImportLocalDevState();
 </script>
 
 </body>
