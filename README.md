@@ -2,6 +2,18 @@
 
 Nach Änderungen dürfen alle geänderten Dateien zusammen in einem Commit direkt nach `main` gepusht werden.
 
+## Projektstruktur
+Rein statisch (kein Build-Schritt nötig, läuft direkt auf GitHub Pages & lokal):
+- `index.html` – HTML-Grundgerüst & Modals
+- `css/styles.css` – Design, Dark-Mode, Karten- & Prüfungs-Layout
+- `js/state.js` – App-Zustand (`localStorage`), Ordner-/Karten-Helfer, Lernplanung & Nachsichtsregeln
+- `js/ai.js` – DeepSeek-Auswertung, „Einfach erklären“ (ELI10) & Sprachausgabe
+- `js/render.js` – Rendering für Startseite, Ordner, Setup, Prüfung & Statistik
+- `js/quiz.js` – Navigation, Prüfungsablauf, KI-Trigger & Nachsichtige-Bewertung-Panel
+- `js/cards.js` – Ordner- & Kartenverwaltung (Anlegen, Bearbeiten, Bilder, Auto-Grow, Verschieben)
+- `js/storage.js` – Sicherung/Backup, Einstellungen & Import/Export
+- `js/app.js` – Tastaturkürzel, lokaler Auto-Import & Startinitialisierung
+
 ## `localStorage`-Variablen (KI-Konfiguration)
 Folgende Variablen werden lokal im Browser (`localStorage`) gespeichert (nicht im Repo):
 - `DEEPSEEK_API_KEY`
