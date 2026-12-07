@@ -1,0 +1,4 @@
+Wenn ich eine Prüfung starte, und meine Antwort gebe soll JEV auswerten ob die Antwort richtig ist oder nicht( also mittel oder falsch). Ist sie nicht richtig, will ich einen knopf sehen (Name: "Einfach erklären" in grau unter falsch), wo mir dann eine Künstliche Intelligenz (deepseek) mir in 3 Sätzen erklärt wieso es falsch ist und wie ich es besser verstehen kann. Mein ziel ist es, dass ich die zielantwort besser verstehe ("Erkläre wie ein 10 jähriger"). 
+Weiters will ich bei einer falschen antwort (mittel oder falsch) die option haben für "nachsichtige Bewertung", ziel ist es die zielantwort zu behalten aber spezielle Begriffe auch für die Zielantwort zu erlauben oder bestehende begriffe der Zielantwort zu ignorieren. JEV sollte das dann für die Zukunft berücksichtigen (falsch , nicht falsch).
+
+

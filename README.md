@@ -1,4 +1,4 @@
-# Karteikarten
+# Karteikarten - Öffentliches Repo
 
 Nach Änderungen dürfen alle geänderten Dateien zusammen in einem Commit direkt nach `main` gepusht werden.
 

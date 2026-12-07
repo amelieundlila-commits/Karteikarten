@@ -181,12 +181,41 @@
         .dir-btn.active { background: var(--card-bg); color: var(--primary-text); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 
         .rating-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px; }
-        .btn-rate { padding: 16px; border: 3px solid transparent; border-radius: 14px; font-weight: 800; font-size: 15px; cursor: pointer; text-align: center; }
+        .rating-subgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; align-items: stretch; }
+        .btn-rate { padding: 16px; border: 3px solid transparent; border-radius: 14px; font-weight: 800; font-size: 15px; cursor: pointer; text-align: center; position: relative; transition: transform 0.15s, box-shadow 0.15s; }
         .btn-green { background: var(--green-bg); color: var(--green-text); }
         .btn-yellow { background: var(--yellow-bg); color: var(--yellow-text); }
         .btn-red { background: var(--red-bg); color: var(--red-text); }
-        .btn-rate.suggest { border-color: currentColor; }
-        .btn-rate:disabled { opacity: 0.35; cursor: not-allowed; }
+        .btn-rate.suggest { border-color: currentColor; box-shadow: 0 0 0 4px rgba(79,70,229,0.22); transform: translateY(-1px); }
+        .btn-rate .rec-badge { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 4px; opacity: 0.9; }
+        .btn-rate:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-explain { grid-column: 3; background: var(--surface3); color: var(--text-main); border: 1px solid var(--border-color); padding: 11px 12px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; text-align: center; transition: opacity 0.15s; }
+        .btn-explain:hover { opacity: 0.88; }
+        .btn-explain:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-lenient-toggle { grid-column: 1 / span 2; background: var(--surface2); color: var(--text-muted); border: 1px dashed var(--border-color); padding: 11px 14px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; text-align: center; }
+        .btn-lenient-toggle.active { border-style: solid; border-color: var(--primary); color: var(--primary-text); background: var(--primary-light); }
+
+        .ai-box { border-radius: 14px; padding: 14px 16px; margin: -6px 0 16px 0; font-size: 14px; line-height: 1.5; border: 1px solid var(--border-color); background: var(--card-bg); }
+        .ai-box-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+        .ai-box.error { background: var(--red-bg); color: var(--red-text); border-color: var(--red); }
+        .ai-box.error .ai-box-title { color: var(--red-text); }
+        .ai-box.loading { color: var(--text-muted); font-style: italic; }
+
+        .lenient-panel { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 16px; margin-top: 12px; }
+        .lenient-panel-title { font-size: 13px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
+        .lenient-row { display: flex; gap: 8px; }
+        .lenient-row input { margin-bottom: 0; flex: 1; }
+        .lenient-row button { width: auto; padding: 10px 16px; white-space: nowrap; }
+        .lenient-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .lenient-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border-color); color: var(--text-main); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+        .lenient-pill button { border: none; background: transparent; color: var(--red-text); font-weight: 800; cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1; }
+        .lenient-saved-msg { font-size: 12px; font-weight: 700; color: var(--green-text); margin-top: 8px; }
+        .card-lenient-section { margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border-color); }
+        .card-lenient-section h4 { margin: 0 0 8px 0; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+        .card-lenient-group { margin-bottom: 8px; }
+        .card-lenient-group:last-child { margin-bottom: 0; }
+        .card-lenient-dir { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
 
         .chips { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
         .chip { padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 12px; background: var(--surface2); color: var(--text-muted); }
@@ -273,6 +302,8 @@
             <div><span class="img-remove" onclick="clearImage()">✕ Bild entfernen</span></div>
         </div>
 
+        <div id="card-lenient-box" class="card-lenient-section hidden"></div>
+
         <button class="btn-primary" id="card-next-btn" onclick="createCard(false)">OK & Nächste Karte</button>
         <button class="btn-secondary" id="card-done-btn" onclick="createCard(true)">Fertig / Schließen</button>
         <button class="btn-secondary hidden" id="card-cancel-btn" onclick="toggleCardModal(false)">Abbrechen</button>
@@ -343,7 +374,16 @@
     let view = { name: "home", currentFolderId: null, search: "" };
     let setup = { filter: "all", questionCount: 1, availableCards: [], shuffle: false };
     try { setup.shuffle = localStorage.getItem('karteiShuffle') === '1'; } catch (e) {}
-    let quiz = { cards: [], index: 0, flipped: false, userAnswer: "", history: [], results: { richtig: 0, mittel: 0, falsch: 0 } };
+    function freshQuizAiState() {
+        return {
+            jev: { status: 'idle', recommendation: null, probabilities: null, error: null },
+            explain: { status: 'idle', text: '', error: null },
+            lenientOpen: false,
+            lenientInput: '',
+            lenientSavedMsg: ''
+        };
+    }
+    let quiz = Object.assign({ cards: [], index: 0, flipped: false, userAnswer: "", history: [], results: { richtig: 0, mittel: 0, falsch: 0 }, evalSeq: 0, explainSeq: 0 }, freshQuizAiState());
     let direction = 'fwd';
     try { direction = localStorage.getItem('karteiDirection') === 'rev' ? 'rev' : 'fwd'; } catch (e) {}
     let pendingImage = null;
@@ -422,7 +462,27 @@
     // =====================================================
     //  Lernrichtung, Status & Wiederholungs-Planung
     // =====================================================
-    function keys(dir) { return dir === 'rev' ? { s: 'sr', due: 'dueR', ivl: 'ivlR' } : { s: 's', due: 'due', ivl: 'ivl' }; }
+    function keys(dir) { return dir === 'rev' ? { s: 'sr', due: 'dueR', ivl: 'ivlR', lenient: 'lenientR' } : { s: 's', due: 'due', ivl: 'ivl', lenient: 'lenient' }; }
+
+    function getCardLenient(c, dir) {
+        const k = keys(dir || direction).lenient;
+        return Array.isArray(c[k]) ? c[k] : [];
+    }
+    function addCardLenient(c, text, dir) {
+        const clean = String(text || '').trim();
+        if (!clean) return false;
+        const k = keys(dir || direction).lenient;
+        if (!Array.isArray(c[k])) c[k] = [];
+        if (c[k].some(x => x.toLowerCase() === clean.toLowerCase())) return false;
+        c[k].push(clean);
+        return true;
+    }
+    function removeCardLenient(c, idx, dir) {
+        const k = keys(dir || direction).lenient;
+        if (!Array.isArray(c[k])) return;
+        c[k].splice(idx, 1);
+        if (c[k].length === 0) delete c[k];
+    }
 
     function getCardStatus(c) {
         if (direction === 'rev') return c.sr !== undefined ? c.sr : "offen";
@@ -536,6 +596,159 @@
             if (maxD && levenshtein(ul, al) <= maxD) return 'close';
         }
         return 'wrong';
+    }
+
+    // =====================================================
+    //  KI-Auswertung (TypeSafe Jev) & Erklärung (DeepSeek)
+    // =====================================================
+    const JEV_CONFIG = {
+        endpoint: 'https://api.typesafe.ai/v1/systemone',
+        model: 'jev-latest',
+        buildPayload(card, userAnswer, lenientRules) {
+            const state = {
+                question: getPrompt(card),
+                target_answer: getAnswer(card),
+                student_answer: userAnswer
+            };
+            if (card.note) state.card_note = card.note;
+            const hasLenience = Array.isArray(lenientRules) && lenientRules.length > 0;
+            if (hasLenience) state.grading_lenience_rules = lenientRules;
+
+            return {
+                model: this.model,
+                state,
+                questions: {
+                    answer_evaluation: {
+                        type: 'choice',
+                        instructions: hasLenience
+                            ? 'How well does `student_answer` match `target_answer` as an answer to `question`, while applying `grading_lenience_rules` (any listed terms, details, or alternatives must be ignored or accepted as equivalent)?'
+                            : 'How well does `student_answer` match `target_answer` as an answer to `question`?',
+                        criteria: {
+                            correct: hasLenience
+                                ? 'The student answer conveys the same meaning as the target answer (or matches an acceptable alternative), respecting all rules in `grading_lenience_rules`, with no meaningful errors.'
+                                : 'The student answer conveys the same meaning as the target answer (or matches one of the accepted slash-separated alternatives) with no meaningful errors.',
+                            partially_correct: 'The student answer captures part of the target answer or is close in meaning, but has minor errors, missing details, or notable spelling/grammar mistakes not excused by any lenience rules.',
+                            incorrect: 'The student answer is wrong, means something different from the target answer, is empty, or misses the core meaning.'
+                        }
+                    }
+                }
+            };
+        },
+        mapChoiceToRating(choice) {
+            if (choice === 'correct') return 'richtig';
+            if (choice === 'partially_correct') return 'mittel';
+            if (choice === 'incorrect') return 'falsch';
+            throw new Error('Unerwartete JEV-Antwort: ' + String(choice));
+        }
+    };
+
+    function getLocalKey(name) {
+        try { return (localStorage.getItem(name) || '').trim(); } catch (e) { return ''; }
+    }
+
+    async function evaluateWithJev(card, userAnswer) {
+        const apiKey = getLocalKey('JEV_API_KEY');
+        if (!apiKey) {
+            throw new Error('Kein JEV_API_KEY im localStorage gefunden. Bitte JEV_API_KEY setzen.');
+        }
+        const trimmed = String(userAnswer || '').trim();
+        if (!trimmed) {
+            return { recommendation: 'falsch', probabilities: null, model: JEV_CONFIG.model };
+        }
+        const lenientRules = getCardLenient(card, direction);
+        const payload = JEV_CONFIG.buildPayload(card, trimmed, lenientRules);
+
+        let res;
+        try {
+            res = await fetch(JEV_CONFIG.endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + apiKey
+                },
+                body: JSON.stringify(payload)
+            });
+        } catch (err) {
+            throw new Error('JEV-Anfrage fehlgeschlagen (Netzwerk/CORS): ' + (err && err.message ? err.message : String(err)));
+        }
+
+        let data = null;
+        try { data = await res.json(); } catch (e) {}
+        console.debug('[JEV]', { payload, status: res.status, data });
+
+        if (!res.ok) {
+            const detail = data && data.detail ? (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : res.statusText;
+            throw new Error('JEV-Fehler (' + res.status + '): ' + detail);
+        }
+
+        const ans = data && data.answers && data.answers.answer_evaluation;
+        if (!ans || ans.type !== 'choice' || !ans.choice) {
+            throw new Error('Ungültige Antwort von JEV erhalten.');
+        }
+        return {
+            recommendation: JEV_CONFIG.mapChoiceToRating(ans.choice),
+            probabilities: ans.probabilities || null,
+            model: data.model || JEV_CONFIG.model
+        };
+    }
+
+    function buildDeepSeekUrl(baseUrl) {
+        const clean = (baseUrl || 'https://api.deepseek.com').replace(/\/+$/, '');
+        if (clean.endsWith('/chat/completions')) return clean;
+        if (clean.endsWith('/v1')) return clean + '/chat/completions';
+        return clean + '/v1/chat/completions';
+    }
+
+    async function explainWithDeepSeek(card, userAnswer) {
+        const apiKey = getLocalKey('DEEPSEEK_API_KEY');
+        if (!apiKey) {
+            throw new Error('Kein DEEPSEEK_API_KEY im localStorage gefunden. Bitte DEEPSEEK_API_KEY setzen.');
+        }
+        const baseUrl = getLocalKey('DEEPSEEK_BASE_URL') || 'https://api.deepseek.com';
+        const model = getLocalKey('DEEPSEEK_MODEL') || 'deepseek-chat';
+        const endpoint = buildDeepSeekUrl(baseUrl);
+
+        const promptText = getPrompt(card);
+        const targetText = getAnswer(card);
+        const userText = String(userAnswer || '').trim() || '(keine Antwort eingegeben)';
+
+        const messages = [
+            {
+                role: 'system',
+                content: 'Du erklärst Lerninhalte so einfach, wie man sie einem 10-Jährigen erklärt (ELI10). Antworte auf Deutsch in genau 3 kurzen, klaren Sätzen ohne Überschriften und ohne Aufzählungszeichen. Erkläre kurz, warum die gegebene Antwort nicht ganz passt und wie man sich die richtige Zielantwort leicht verstehen und merken kann.'
+            },
+            {
+                role: 'user',
+                content: 'Frage: ' + promptText + '\nZielantwort: ' + targetText + '\nMeine Antwort: ' + userText + (card.note ? '\nNotiz zur Karte: ' + card.note : '')
+            }
+        ];
+
+        let res;
+        try {
+            res = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + apiKey
+                },
+                body: JSON.stringify({ model, messages, temperature: 0.4 })
+            });
+        } catch (err) {
+            throw new Error('DeepSeek-Anfrage fehlgeschlagen (Netzwerk/CORS): ' + (err && err.message ? err.message : String(err)));
+        }
+
+        let data = null;
+        try { data = await res.json(); } catch (e) {}
+        if (!res.ok) {
+            const msg = data && data.error && data.error.message ? data.error.message : res.statusText;
+            throw new Error('DeepSeek-Fehler (' + res.status + '): ' + msg);
+        }
+
+        const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (!content) {
+            throw new Error('DeepSeek hat keine Erklärung zurückgegeben.');
+        }
+        return content.trim();
     }
 
     // =====================================================
@@ -773,22 +986,33 @@
         }
 
         const userAns = quiz.userAnswer || "";
-        const state = evaluateAnswer(userAns, getAnswer(card));
-        const stateMap = {
-            exact: { cls: 'ok', label: '✓ richtig' },
-            close: { cls: 'close', label: '≈ fast richtig' },
-            wrong: { cls: 'nok', label: '✗ falsch' },
-            empty: { cls: '', label: '' }
-        };
-        const suggest = { exact: 'richtig', close: 'mittel', wrong: 'falsch', empty: '' }[state];
+        const isEmptyAns = !String(userAns).trim();
+        const jev = quiz.jev;
+        const suggest = (quiz.flipped && jev.status === 'done') ? (jev.recommendation || '') : '';
+        const isNotRight = quiz.flipped && (suggest === 'mittel' || suggest === 'falsch');
+
+        let mineCls = '';
+        let mineLabel = 'Deine Antwort';
+        if (quiz.flipped) {
+            if (jev.status === 'loading') {
+                mineLabel = 'Deine Antwort · JEV wertet aus …';
+            } else if (jev.status === 'error') {
+                mineCls = 'nok';
+                mineLabel = 'Deine Antwort · JEV-Fehler';
+            } else if (jev.status === 'done') {
+                if (suggest === 'richtig') { mineCls = 'ok'; mineLabel = 'Deine Antwort · ✓ JEV: richtig'; }
+                else if (suggest === 'mittel') { mineCls = 'close'; mineLabel = 'Deine Antwort · ≈ JEV: mittel'; }
+                else if (suggest === 'falsch') { mineCls = 'nok'; mineLabel = 'Deine Antwort · ✗ JEV: falsch'; }
+            }
+        }
 
         let bodyHtml;
         if (quiz.flipped) {
             bodyHtml = `
                 <div class="answer-compare">
-                    <div class="answer-row mine ${stateMap[state].cls}">
-                        <div class="answer-label">Deine Antwort ${stateMap[state].label}</div>
-                        <div class="answer-value">${state === 'empty' ? '<em>– nichts eingegeben –</em>' : esc(userAns)}</div>
+                    <div class="answer-row mine ${mineCls}">
+                        <div class="answer-label">${mineLabel}</div>
+                        <div class="answer-value">${isEmptyAns ? '<em>– nichts eingegeben –</em>' : esc(userAns)}</div>
                     </div>
                     <div class="answer-row correct">
                         <div class="answer-label">Richtige Antwort <span class="speak" onclick="speakQuiz('answer')" title="Vorlesen">🔊</span></div>
@@ -800,6 +1024,59 @@
             `;
         } else {
             bodyHtml = `<input type="text" id="quiz-answer" class="answer-input" placeholder="Schreibe deine Antwort ..." value="${esc(userAns)}" autocomplete="off" oninput="quiz.userAnswer = this.value" onkeydown="if(event.key==='Enter'){flipQuizCard();}">`;
+        }
+
+        let belowCardHtml = '';
+        if (quiz.flipped && jev.status === 'error') {
+            belowCardHtml += `
+                <div class="ai-box error">
+                    <div class="ai-box-title">JEV-Auswertung fehlgeschlagen</div>
+                    <div>${esc(jev.error)}</div>
+                </div>`;
+        }
+        if (quiz.flipped && quiz.explain.status === 'loading') {
+            belowCardHtml += `
+                <div class="ai-box loading">
+                    <div class="ai-box-title">Einfach erklärt (DeepSeek)</div>
+                    <div>Erklärung wird erstellt …</div>
+                </div>`;
+        } else if (quiz.flipped && quiz.explain.status === 'error') {
+            belowCardHtml += `
+                <div class="ai-box error">
+                    <div class="ai-box-title">DeepSeek-Fehler</div>
+                    <div>${esc(quiz.explain.error)}</div>
+                </div>`;
+        } else if (quiz.flipped && quiz.explain.status === 'done') {
+            belowCardHtml += `
+                <div class="ai-box">
+                    <div class="ai-box-title">Einfach erklärt (DeepSeek)</div>
+                    <div>${esc(quiz.explain.text).replace(/\n/g, '<br>')}</div>
+                </div>`;
+        }
+
+        let subActionsHtml = '';
+        if (isNotRight) {
+            const existingRules = getCardLenient(card, direction);
+            const rulesHtml = existingRules.length > 0
+                ? `<div class="lenient-list">${existingRules.map((rule, idx) => `<span class="lenient-pill">${esc(rule)}<button title="Entfernen" onclick="deleteQuizLenientRule(${idx})">✕</button></span>`).join('')}</div>`
+                : '';
+            subActionsHtml = `
+                <div class="rating-subgrid">
+                    <button class="btn-lenient-toggle ${quiz.lenientOpen ? 'active' : ''}" onclick="toggleLenientPanel()">Nachsichtige Bewertung</button>
+                    <button class="btn-explain" ${quiz.explain.status === 'loading' ? 'disabled' : ''} onclick="requestSimpleExplanation()">${quiz.explain.status === 'loading' ? 'Lädt …' : 'Einfach erklären'}</button>
+                </div>
+                ${quiz.lenientOpen ? `
+                    <div class="lenient-panel">
+                        <div class="lenient-panel-title">Was in Zukunft ignorieren</div>
+                        <div class="lenient-row">
+                            <input type="text" id="quiz-lenient-input" placeholder="z. B. Begriff ignorieren oder Alternative erlauben …" value="${esc(quiz.lenientInput)}" oninput="quiz.lenientInput = this.value" onkeydown="if(event.key==='Enter'){saveQuizLenientRule();}">
+                            <button class="btn-primary" onclick="saveQuizLenientRule()">Speichern</button>
+                        </div>
+                        ${quiz.lenientSavedMsg ? `<div class="lenient-saved-msg">${esc(quiz.lenientSavedMsg)}</div>` : ''}
+                        ${rulesHtml}
+                    </div>
+                ` : ''}
+            `;
         }
 
         app.innerHTML = `
@@ -817,12 +1094,14 @@
                     ${bodyHtml}
                 </div>
             </div>
+            ${belowCardHtml}
             <button class="btn-primary" style="margin-bottom:16px;" onclick="flipQuizCard()">${quiz.flipped ? 'Zurück zur Eingabe' : 'Umdrehen'}</button>
             <div class="rating-grid">
-                <button class="btn-rate btn-green ${suggest === 'richtig' ? 'suggest' : ''}" ${!quiz.flipped ? 'disabled' : ''} onclick="rateQuizCard('richtig')">Richtig</button>
-                <button class="btn-rate btn-yellow ${suggest === 'mittel' ? 'suggest' : ''}" ${!quiz.flipped ? 'disabled' : ''} onclick="rateQuizCard('mittel')">Mittel</button>
-                <button class="btn-rate btn-red ${suggest === 'falsch' ? 'suggest' : ''}" ${!quiz.flipped ? 'disabled' : ''} onclick="rateQuizCard('falsch')">Falsch</button>
+                <button class="btn-rate btn-green ${suggest === 'richtig' ? 'suggest' : ''}" ${!quiz.flipped ? 'disabled' : ''} onclick="rateQuizCard('richtig')">Richtig${suggest === 'richtig' ? '<span class="rec-badge">● KI-Empfehlung</span>' : ''}</button>
+                <button class="btn-rate btn-yellow ${suggest === 'mittel' ? 'suggest' : ''}" ${!quiz.flipped ? 'disabled' : ''} onclick="rateQuizCard('mittel')">Mittel${suggest === 'mittel' ? '<span class="rec-badge">● KI-Empfehlung</span>' : ''}</button>
+                <button class="btn-rate btn-red ${suggest === 'falsch' ? 'suggest' : ''}" ${!quiz.flipped ? 'disabled' : ''} onclick="rateQuizCard('falsch')">Falsch${suggest === 'falsch' ? '<span class="rec-badge">● KI-Empfehlung</span>' : ''}</button>
             </div>
+            ${subActionsHtml}
             ${undoBtn}
         `;
 
@@ -977,6 +1256,12 @@
     function updateCount(val) { setup.questionCount = parseInt(val); document.getElementById('count-display').innerText = val; }
     function setMaxCount() { setup.questionCount = setup.availableCards.length; render(); }
 
+    function resetQuizCardAi() {
+        quiz.evalSeq++;
+        quiz.explainSeq++;
+        Object.assign(quiz, freshQuizAiState());
+    }
+
     function startQuiz() {
         let pool = [...setup.availableCards];
         if (setup.shuffle) {
@@ -988,12 +1273,102 @@
         quiz.cards = pool.slice(0, setup.questionCount);
         quiz.index = 0; quiz.flipped = false; quiz.userAnswer = "";
         quiz.history = []; quiz.results = { richtig: 0, mittel: 0, falsch: 0 };
+        resetQuizCardAi();
         view.name = "quiz";
         render();
     }
 
     function syncQuizInput() { const inp = document.getElementById('quiz-answer'); if (inp) quiz.userAnswer = inp.value; }
-    function flipQuizCard() { syncQuizInput(); quiz.flipped = !quiz.flipped; render(); }
+    function flipQuizCard() {
+        syncQuizInput();
+        quiz.flipped = !quiz.flipped;
+        resetQuizCardAi();
+        if (quiz.flipped) {
+            triggerJevEvaluation();
+        } else {
+            render();
+        }
+    }
+
+    async function triggerJevEvaluation() {
+        const card = quiz.cards[quiz.index];
+        if (!card) return;
+        const seq = ++quiz.evalSeq;
+        quiz.jev = { status: 'loading', recommendation: null, probabilities: null, error: null };
+        render();
+        try {
+            const result = await evaluateWithJev(card, quiz.userAnswer);
+            if (seq !== quiz.evalSeq || view.name !== 'quiz' || !quiz.flipped) return;
+            quiz.jev = {
+                status: 'done',
+                recommendation: result.recommendation,
+                probabilities: result.probabilities,
+                error: null
+            };
+        } catch (err) {
+            if (seq !== quiz.evalSeq || view.name !== 'quiz' || !quiz.flipped) return;
+            quiz.jev = {
+                status: 'error',
+                recommendation: null,
+                probabilities: null,
+                error: err && err.message ? err.message : String(err)
+            };
+        }
+        render();
+    }
+
+    async function requestSimpleExplanation() {
+        const card = quiz.cards[quiz.index];
+        if (!card || !quiz.flipped) return;
+        const seq = ++quiz.explainSeq;
+        quiz.explain = { status: 'loading', text: '', error: null };
+        render();
+        try {
+            const text = await explainWithDeepSeek(card, quiz.userAnswer);
+            if (seq !== quiz.explainSeq || view.name !== 'quiz' || !quiz.flipped) return;
+            quiz.explain = { status: 'done', text, error: null };
+        } catch (err) {
+            if (seq !== quiz.explainSeq || view.name !== 'quiz' || !quiz.flipped) return;
+            quiz.explain = { status: 'error', text: '', error: err && err.message ? err.message : String(err) };
+        }
+        render();
+    }
+
+    function toggleLenientPanel() {
+        quiz.lenientOpen = !quiz.lenientOpen;
+        quiz.lenientSavedMsg = '';
+        render();
+        if (quiz.lenientOpen) {
+            const inp = document.getElementById('quiz-lenient-input');
+            if (inp) inp.focus();
+        }
+    }
+
+    function saveQuizLenientRule() {
+        const card = quiz.cards[quiz.index];
+        if (!card) return;
+        const inp = document.getElementById('quiz-lenient-input');
+        const val = (inp ? inp.value : quiz.lenientInput).trim();
+        if (!val) return;
+        const added = addCardLenient(card, val, direction);
+        quiz.lenientInput = '';
+        quiz.lenientSavedMsg = added
+            ? 'Gespeichert – wird ab der nächsten Prüfung berücksichtigt.'
+            : 'Dieser Hinweis ist für diese Karte bereits gespeichert.';
+        persist();
+        render();
+        const nextInp = document.getElementById('quiz-lenient-input');
+        if (nextInp) nextInp.focus();
+    }
+
+    function deleteQuizLenientRule(idx) {
+        const card = quiz.cards[quiz.index];
+        if (!card) return;
+        removeCardLenient(card, idx, direction);
+        quiz.lenientSavedMsg = '';
+        persist();
+        render();
+    }
 
     function rateQuizCard(status) {
         const card = quiz.cards[quiz.index];
@@ -1003,6 +1378,7 @@
         recordStat(status, 1);
         quiz.results[status]++;
         quiz.index++; quiz.flipped = false; quiz.userAnswer = "";
+        resetQuizCardAi();
         saveData();
     }
     function undoRating() {
@@ -1013,6 +1389,7 @@
         quiz.results[h.status] = Math.max(0, quiz.results[h.status] - 1);
         quiz.index = Math.max(0, quiz.index - 1);
         quiz.flipped = false; quiz.userAnswer = "";
+        resetQuizCardAi();
         saveData();
     }
 
@@ -1202,12 +1579,45 @@
         showImagePreview();
     }
 
+    function renderCardModalLenient() {
+        const box = document.getElementById('card-lenient-box');
+        if (!box) return;
+        if (!editingCard) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        const fwd = getCardLenient(editingCard, 'fwd');
+        const rev = getCardLenient(editingCard, 'rev');
+        if (fwd.length === 0 && rev.length === 0) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        let html = '<h4>Nachsichtige Bewertung (gespeichert)</h4>';
+        if (fwd.length > 0) {
+            html += `<div class="card-lenient-group"><div class="card-lenient-dir">Begriff → Übersetzung</div><div class="lenient-list">` +
+                fwd.map((r, i) => `<span class="lenient-pill">${esc(r)}<button type="button" title="Löschen" onclick="deleteCardModalLenient('fwd', ${i})">✕</button></span>`).join('') +
+                `</div></div>`;
+        }
+        if (rev.length > 0) {
+            html += `<div class="card-lenient-group"><div class="card-lenient-dir">Übersetzung → Begriff</div><div class="lenient-list">` +
+                rev.map((r, i) => `<span class="lenient-pill">${esc(r)}<button type="button" title="Löschen" onclick="deleteCardModalLenient('rev', ${i})">✕</button></span>`).join('') +
+                `</div></div>`;
+        }
+        box.innerHTML = html;
+        box.classList.remove('hidden');
+    }
+    function deleteCardModalLenient(dir, idx) {
+        if (!editingCard) return;
+        removeCardLenient(editingCard, idx, dir);
+        persist();
+        renderCardModalLenient();
+    }
+
     function updateCardModalMode() {
         const editing = !!editingCard;
         document.getElementById('card-modal-title').innerText = editing ? 'Karte bearbeiten' : 'Neue Karteikarte';
         document.getElementById('card-next-btn').innerText = editing ? 'Speichern' : 'OK & Nächste Karte';
         document.getElementById('card-done-btn').classList.toggle('hidden', editing);
         document.getElementById('card-cancel-btn').classList.toggle('hidden', !editing);
+        renderCardModalLenient();
     }
     function resetCardForm() {
         document.getElementById('new-card-term').value = '';
