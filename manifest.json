@@ -364,6 +364,7 @@
   ],
   "skills": [
     "apple-hig-skills",
+    "check-deploy",
     "code-habits",
     "codebase-cleaner",
     "grill-me",
@@ -375,6 +376,7 @@
     "preview",
     "check:fast",
     "check:deep",
+    "check:deploy",
     "manifest",
     "test:e2e"
   ]

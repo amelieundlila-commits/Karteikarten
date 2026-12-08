@@ -9,6 +9,7 @@
     "preview": "vite preview --config configs/vite.config.ts",
     "check:fast": "node tools/repo-checker.mjs fast",
     "check:deep": "node tools/repo-checker.mjs deep",
+    "check:deploy": "node tools/check-deploy.mjs",
     "manifest": "node tools/generate-manifest.mjs",
     "test:e2e": "playwright test --config tests/playwright.config.ts"
   },
