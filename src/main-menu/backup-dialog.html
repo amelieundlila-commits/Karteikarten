@@ -1,0 +1,21 @@
+<dialog id="backup-dialog" class="native-dialog">
+	<form method="dialog" id="backup-form" class="dialog-form">
+		<h2 class="dialog-title">Sicherung &amp; Übertragung</h2>
+		<button type="button" id="backup-download-btn" class="btn-primary">💾 Als JSON-Datei speichern</button>
+		<label class="btn-secondary file-label">
+			📂 JSON-Datei laden (einmaliger Import)
+			<input type="file" id="backup-file-input" accept=".json,application/json" hidden>
+		</label>
+		<hr class="divider">
+		<label class="field-label" for="backup-export-text">Aktuelle Daten (JSON)</label>
+		<textarea id="backup-export-text" class="field-textarea mono-area" readonly></textarea>
+		<button type="button" id="backup-copy-btn" class="btn-secondary">Text kopieren</button>
+		<label class="field-label" for="backup-import-text">JSON-Sicherung hier einfügen</label>
+		<textarea id="backup-import-text" class="field-textarea mono-area" placeholder="JSON einfügen (v2, karteiFullData oder local-dev-state.json) …"></textarea>
+		<div id="backup-status-msg" class="status-msg hidden"></div>
+		<div class="dialog-actions">
+			<button type="button" id="backup-restore-btn" class="btn-primary">Importieren</button>
+			<button type="submit" id="backup-close-btn" class="btn-secondary">Schließen</button>
+		</div>
+	</form>
+</dialog>

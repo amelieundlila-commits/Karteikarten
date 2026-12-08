@@ -1,0 +1,39 @@
+<dialog id="card-dialog" class="native-dialog dialog-wide">
+	<form method="dialog" id="card-form" class="dialog-form">
+		<h2 class="dialog-title" id="card-dialog-title">Neue Karteikarte</h2>
+
+		<label class="field-label" for="card-term-input">Begriff / Frage</label>
+		<textarea rows="1" id="card-term-input" class="field-textarea auto-grow" placeholder="z. B. Baum" required></textarea>
+
+		<div id="card-duplicate-warning" class="dup-box hidden"></div>
+
+		<div id="translation-popover" popover="manual" class="translation-popover">
+			<span id="translation-popover-text">💡 Vorschlag</span>
+			<button type="button" id="apply-translation-btn" class="btn-small">Übernehmen ›</button>
+		</div>
+
+		<label class="field-label" for="card-def-input">Übersetzung</label>
+		<textarea rows="1" id="card-def-input" class="field-textarea auto-grow" placeholder="Mehrere richtige mit / trennen" required></textarea>
+
+		<label class="field-label" for="card-note-input">Beispielsatz / Notiz (optional)</label>
+		<textarea rows="1" id="card-note-input" class="field-textarea auto-grow" placeholder="Optional"></textarea>
+
+		<label class="btn-secondary file-label">
+			📷 Bild hinzufügen (optional)
+			<input type="file" id="card-img-input" accept="image/*" hidden>
+		</label>
+
+		<div id="card-img-preview" class="img-preview hidden">
+			<img id="card-img-preview-el" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Kartenvorschau">
+			<button type="button" id="card-img-remove-btn" class="btn-link-danger">✕ Bild entfernen</button>
+		</div>
+
+		<div id="card-lenient-box" class="card-lenient-section hidden"></div>
+
+		<div class="dialog-actions">
+			<button type="submit" id="card-next-btn" class="btn-primary">OK &amp; Nächste Karte</button>
+			<button type="button" id="card-done-btn" class="btn-secondary">Fertig / Schließen</button>
+			<button type="button" id="card-cancel-btn" class="btn-secondary hidden">Abbrechen</button>
+		</div>
+	</form>
+</dialog>

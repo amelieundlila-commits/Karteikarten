@@ -1,0 +1,9 @@
+{
+  "extends": ["./htmlvalidate.json"],
+  "rules": {
+    "doctype-style": "off",
+    "missing-doctype": "off",
+    "document-title": "off",
+    "no-missing-references": "off"
+  }
+}

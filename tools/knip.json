@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "project": ["src/**/*.ts"],
+  "vite": {
+    "config": ["configs/vite.config.ts"]
+  },
+  "playwright": {
+    "config": ["tests/playwright.config.ts"]
+  },
+  "ignoreDependencies": ["@biomejs/biome", "dependency-cruiser", "html-validate", "jscpd"]
+}

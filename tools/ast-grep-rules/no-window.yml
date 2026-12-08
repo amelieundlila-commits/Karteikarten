@@ -1,0 +1,8 @@
+id: no-window-global
+language: TypeScript
+files:
+  - "**/*.ts"
+severity: error
+message: "Do not access window.* globals; use standard DOM/global APIs directly."
+rule:
+  pattern: window.$PROP

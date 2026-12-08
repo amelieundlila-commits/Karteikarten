@@ -1,0 +1,8 @@
+id: no-onsnapshot
+language: TypeScript
+files:
+  - "**/*.ts"
+severity: error
+message: "Firestore onSnapshot live listeners are banned; use one-shot getDoc/getDocs."
+rule:
+  pattern: onSnapshot

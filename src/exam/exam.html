@@ -1,0 +1,145 @@
+<section id="view-exam" class="view hidden">
+	<div id="exam-setup-panel">
+		<button type="button" id="exam-setup-back-btn" class="back-btn">‹ Ordner</button>
+		<h1 class="view-title">Prüfung starten</h1>
+		<p id="exam-folder-label" class="muted-text"></p>
+
+		<h2 class="section-heading">Lernrichtung</h2>
+		<div id="exam-direction-toggle" class="segmented-control" role="group" aria-label="Lernrichtung">
+			<button type="button" class="seg-btn active" data-dir="fwd">
+				<span>Begriff → Übersetzung</span>
+				<small>z. B. Deutsch → Englisch</small>
+			</button>
+			<button type="button" class="seg-btn" data-dir="rev">
+				<span>Übersetzung → Begriff</span>
+				<small>z. B. Englisch → Deutsch</small>
+			</button>
+		</div>
+
+		<h2 class="section-heading">Welche Karten?</h2>
+		<div id="exam-filter-grid" class="filter-grid">
+			<button type="button" class="filter-option active" data-filter="all">
+				<span>Alle Karten</span>
+				<span class="count-badge" data-filter-count="all">0</span>
+			</button>
+			<button type="button" class="filter-option" data-filter="mittel_falsch">
+				<span>Mittel und falsch</span>
+				<span class="count-badge" data-filter-count="mittel_falsch">0</span>
+			</button>
+			<button type="button" class="filter-option" data-filter="falsch">
+				<span>Nur falsch</span>
+				<span class="count-badge" data-filter-count="falsch">0</span>
+			</button>
+			<button type="button" class="filter-option" data-filter="offen">
+				<span>Noch nicht geprüft</span>
+				<span class="count-badge" data-filter-count="offen">0</span>
+			</button>
+			<button type="button" class="filter-option" data-filter="star">
+				<span>★ Markiert</span>
+				<span class="count-badge" data-filter-count="star">0</span>
+			</button>
+		</div>
+
+		<h2 class="section-heading">Reihenfolge</h2>
+		<div id="exam-order-toggle" class="segmented-control" role="group" aria-label="Reihenfolge">
+			<button type="button" class="seg-btn" data-shuffle="true">🔀 Gemischt</button>
+			<button type="button" class="seg-btn active" data-shuffle="false">➡️ Der Reihe nach</button>
+		</div>
+
+		<h2 class="section-heading">Wie viele Fragen?</h2>
+		<div class="slider-box">
+			<div id="exam-count-display" class="big-number">1</div>
+			<div id="exam-available-label" class="sub-text">von 0 Karten</div>
+			<input type="range" id="exam-count-range" min="1" max="1" value="1" aria-label="Anzahl der Fragen">
+			<button type="button" id="exam-max-count-btn" class="btn-secondary">Alle Fragen</button>
+		</div>
+
+		<button type="button" id="exam-start-btn" class="btn-primary start-btn">Starten</button>
+	</div>
+
+	<div id="exam-session-panel" class="hidden">
+		<div id="exam-active-card-ui">
+			<div class="exam-topbar">
+				<button type="button" id="exam-pause-btn" class="back-btn">‹ Pausieren</button>
+				<div class="exam-progress-wrap">
+					<span id="exam-progress-text" class="muted-text">Frage 1 von 1</span>
+					<button type="button" id="exam-star-btn" class="star-btn" aria-label="Frage markieren">☆</button>
+				</div>
+			</div>
+
+			<article class="paper-card">
+				<div class="paper-header">
+					<span id="exam-paper-dir">Frage · Begriff → Übersetzung</span>
+					<span id="exam-paper-folder"></span>
+				</div>
+				<div class="paper-body">
+					<div class="question-row">
+						<span id="exam-question-text" class="question-text"></span>
+						<button type="button" id="exam-speak-prompt-btn" class="speak-btn" title="Vorlesen" aria-label="Frage vorlesen">🔊</button>
+					</div>
+
+					<div id="exam-input-wrap">
+						<input type="text" id="exam-answer-input" class="answer-input" placeholder="Schreibe deine Antwort ..." autocomplete="off" aria-label="Deine Antwort">
+					</div>
+
+					<div id="exam-compare-wrap" class="answer-compare hidden">
+						<div id="exam-mine-row" class="answer-row mine">
+							<div id="exam-mine-label" class="answer-label">Deine Antwort</div>
+							<div id="exam-mine-value" class="answer-value"></div>
+						</div>
+						<div class="answer-row correct">
+							<div class="answer-label">
+								<span>Richtige Antwort</span>
+								<button type="button" id="exam-speak-answer-btn" class="speak-btn" title="Vorlesen" aria-label="Antwort vorlesen">🔊</button>
+							</div>
+							<div id="exam-target-value" class="answer-value"></div>
+						</div>
+						<div id="exam-note-row" class="answer-row note hidden">
+							<div class="answer-label">Notiz</div>
+							<div id="exam-note-value" class="answer-value"></div>
+						</div>
+						<img id="exam-card-img" class="card-img hidden" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Kartenbild">
+					</div>
+				</div>
+			</article>
+
+			<div id="exam-jev-error-box" class="ai-box error hidden"></div>
+			<div id="exam-explain-box" class="ai-box hidden"></div>
+
+			<button type="button" id="exam-flip-btn" class="btn-primary flip-btn">Umdrehen</button>
+
+			<div class="rating-grid">
+				<button type="button" id="rate-richtig-btn" class="btn-rate btn-green" disabled>Richtig</button>
+				<button type="button" id="rate-mittel-btn" class="btn-rate btn-yellow" disabled>Mittel</button>
+				<button type="button" id="rate-falsch-btn" class="btn-rate btn-red" disabled>Falsch</button>
+			</div>
+
+			<div id="exam-subactions" class="hidden">
+				<div class="rating-subgrid">
+					<button type="button" id="exam-lenient-toggle-btn" class="btn-lenient-toggle">Nachsichtige Bewertung</button>
+					<button type="button" id="exam-explain-btn" class="btn-explain">Einfach erklären</button>
+				</div>
+				<div id="exam-lenient-panel" class="lenient-panel hidden">
+					<div class="lenient-panel-title">Was in Zukunft ignorieren</div>
+					<div class="lenient-row">
+						<input type="text" id="exam-lenient-input" class="field-input" placeholder="z. B. Begriff ignorieren oder Alternative erlauben …" aria-label="Nachsichtige Regel">
+						<button type="button" id="exam-lenient-save-btn" class="btn-primary btn-inline">Speichern</button>
+					</div>
+					<div id="exam-lenient-saved-msg" class="lenient-saved-msg hidden"></div>
+					<div id="exam-lenient-list" class="lenient-list"></div>
+				</div>
+			</div>
+
+			<button type="button" id="exam-undo-btn" class="btn-secondary hidden">↩ Letzte Bewertung rückgängig</button>
+		</div>
+
+		<div id="exam-summary-ui" class="summary-done hidden">
+			<h2 class="view-title">🎉 Prüfung abgeschlossen!</h2>
+			<div id="exam-summary-chips" class="chips-row chips-center"></div>
+			<div class="dialog-actions">
+				<button type="button" id="exam-done-back-btn" class="btn-primary">Zurück</button>
+				<button type="button" id="exam-done-undo-btn" class="btn-secondary hidden">↩ Letzte Bewertung rückgängig</button>
+			</div>
+		</div>
+	</div>
+</section>

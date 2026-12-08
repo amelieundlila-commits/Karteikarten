@@ -1,42 +1,33 @@
-# Karteikarten - Öffentliches Repo
+# Kartei App
 
-Nach Änderungen dürfen alle geänderten Dateien zusammen in einem Commit direkt nach `main` gepusht werden.
+Offline-first **Vite + TypeScript PWA** für iPhone 15 Pro Max, iPad Air und MacBook Air, gehostet auf GitHub Pages mit manuellem Firebase-Sync.
 
 ## Projektstruktur
-Rein statisch (kein Build-Schritt nötig, läuft direkt auf GitHub Pages & lokal):
-- `index.html` – HTML-Grundgerüst & Modals
-- `css/styles.css` – Design, Dark-Mode, Karten- & Prüfungs-Layout
-- `js/state.js` – App-Zustand (`localStorage`), Ordner-/Karten-Helfer, Lernplanung & Nachsichtsregeln
-- `js/ai.js` – DeepSeek-Auswertung, „Einfach erklären“ (ELI10) & Sprachausgabe
-- `js/render.js` – Rendering für Startseite, Ordner, Setup, Prüfung & Statistik
-- `js/quiz.js` – Navigation, Prüfungsablauf, KI-Trigger & Nachsichtige-Bewertung-Panel
-- `js/cards.js` – Ordner- & Kartenverwaltung (Anlegen, Bearbeiten, Bilder, Auto-Grow, Verschieben)
-- `js/storage.js` – Sicherung/Backup, Einstellungen & Import/Export
-- `js/app.js` – Tastaturkürzel, lokaler Auto-Import & Startinitialisierung
+- `index.html`, `src/`, `public/` – App-Shell, UI-Flows (`main-menu`, `project-overview`, `exam`) & Kernlogik (`core/`)
+- `manifest.json` – Automatisch aus dem Repo generierte Übersicht (`npm run manifest` / `npm run check:fast`)
+- `tests/` – Playwright-Konfiguration und E2E-Tests
+- `tools/` – `repo-checker.mjs` sowie alle Linter-, Format- und Analyse-Konfigurationen
+- `configs/` – `vite.config.ts`, `firebase.json`, `.firebaserc`, `firestore.rules`
+- `docs/` – Anforderungen & Notizen
 
-## `localStorage`-Variablen (KI-Konfiguration)
-Folgende Variablen werden lokal im Browser (`localStorage`) gespeichert (nicht im Repo):
-- `DEEPSEEK_API_KEY`
-- `DEEPSEEK_BASE_URL`
-- `DEEPSEEK_MODEL`
-- `JEV_API_KEY`
-
-## Lokal testen (vor dem Push)
-Zum lokalen Testen im Browser einen HTTP-Server starten 
-
+## Lokale Entwicklung & Checks
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev          # Lokaler Vite-Dev-Server
+npm run check:fast   # html-validate, tsc, biome, ast-grep (nach jedem Edit)
+npm run check:deep   # knip, jscpd, dependency-cruiser, vite build, playwright
+npm run build        # Produktions-Build + PWA Service Worker nach dist/
 ```
 
-Anschließend im Browser `http://localhost:8000` öffnen.
+## Bestehende Daten importieren
+1. App öffnen und im Hauptmenü auf **📥** (*Sicherung & Übertragung*) tippen.
+2. Vorhandenes JSON (`kartei-backup-*.json` oder `local-dev-state.json`) laden oder einfügen und **Importieren** wählen.
+3. Alle importierten Ordner und Karten landen in IndexedDB und werden als *dirty* markiert, sodass der Sync-Button **Rot** wird.
 
-### Daten & Keys einmalig von GitHub Pages nach `localhost` übernehmen
-1. Auf der Live-Seite (GitHub Pages) in der Browser-Konsole ausführen (lädt `local-dev-state.json` herunter):
-   ```js
-   (() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(Object.entries(localStorage)), null, 2)], {type:'application/json'})); a.download = 'local-dev-state.json'; a.click(); })();
-   ```
-2. Die heruntergeladene Datei local-dev-state.json` direkt in diesen Projektordner legen (ist in `.gitignore`, wird also niemals gepusht).
-3. `http://localhost:8000` öffnen/neu laden – alle Karten, Einstellungen und API-Keys werden einmalig automatisch in `localStorage` importiert.
-   *(Um später erneut zu importieren: `localStorage.removeItem('__localDevStateImported')` und Seite neu laden.)*
+*(Hinweis: Bei `npm run dev` wird eine leere lokale IndexedDB automatisch einmalig aus `local-dev-state.json` befüllt; in `dist/` wird die Datei niemals mitgebündelt.)*
 
+## API-Keys (`localStorage` only)
+`DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL` und `JEV_API_KEY` werden ausschließlich lokal im `localStorage` gespeichert (Einstellungen ⚙️) und niemals mit Firebase synchronisiert.
 
+## Firebase / Firestore Rules
+Die Sicherheitsregeln liegen in `configs/firestore.rules` (konfiguriert über `configs/firebase.json` für Projekt `karteikarten-4bf85`; beim Deploy `--config configs/firebase.json` übergeben) und erlauben ausschließlich dem angemeldeten Eigentümer (`users/{uid}/...`) Zugriff.

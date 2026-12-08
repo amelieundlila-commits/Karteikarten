@@ -1,0 +1,35 @@
+<section id="view-main-menu" class="view">
+	<header class="app-header">
+		<h1 class="app-title">Kartei</h1>
+		<div class="header-actions">
+			<button type="button" id="sync-btn" class="sync-btn" data-state="synced" disabled aria-label="Mit Cloud synchronisieren">
+				Synchronisiert
+			</button>
+			<button type="button" id="open-settings-btn" class="icon-btn" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
+			<button type="button" id="open-backup-btn" class="icon-btn" title="Sicherung" aria-label="Sicherung">📥</button>
+			<button type="button" id="new-root-folder-btn" class="icon-btn" title="Neuer Ordner" aria-label="Neuer Ordner">➕</button>
+		</div>
+	</header>
+
+	<div id="main-direction-toggle" class="segmented-control" role="group" aria-label="Lernrichtung">
+		<button type="button" class="seg-btn active" data-dir="fwd">
+			<span>Begriff → Übersetzung</span>
+			<small>z. B. Deutsch → Englisch</small>
+		</button>
+		<button type="button" class="seg-btn" data-dir="rev">
+			<span>Übersetzung → Begriff</span>
+			<small>z. B. Englisch → Deutsch</small>
+		</button>
+	</div>
+
+	<div class="search-wrap">
+		<input type="search" id="main-search-input" class="field-input" placeholder="🔍 Vokabel suchen (alle Ordner) …" aria-label="Vokabel suchen">
+	</div>
+
+	<div id="main-empty-banner" class="inset-card empty-banner hidden">
+		Noch keine Ordner. Tippe auf ➕ oder lade eine Sicherung über 📥.
+	</div>
+
+	<div id="main-search-results" class="list-stack hidden"></div>
+	<div id="main-folder-list" class="list-stack"></div>
+</section>

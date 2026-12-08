@@ -1,0 +1,8 @@
+id: no-innerhtml
+language: TypeScript
+files:
+  - "**/*.ts"
+severity: error
+message: "Do not use innerHTML; use document.createElement, textContent, and replaceChildren."
+rule:
+  pattern: $EL.innerHTML

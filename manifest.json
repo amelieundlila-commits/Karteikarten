@@ -1,0 +1,381 @@
+{
+  "name": "kartei-app",
+  "version": "2.0.0",
+  "modules": [
+    {
+      "file": "src/core/ai.ts",
+      "exports": [
+        "evaluateWithAi",
+        "explainWithDeepSeek",
+        "getApiKey",
+        "getCardLenientRules",
+        "getCardPrompt",
+        "getCardTarget",
+        "normalizeAnswer",
+        "setApiKey",
+        "speakText"
+      ],
+      "functions": [
+        "buildDeepSeekUrl",
+        "callDeepSeek",
+        "evaluateWithAi",
+        "explainWithDeepSeek",
+        "getApiKey",
+        "getCardLenientRules",
+        "getCardPrompt",
+        "getCardTarget",
+        "normalizeAnswer",
+        "setApiKey",
+        "speakText",
+        "splitAnswers"
+      ],
+      "imports": [
+        "./types.ts"
+      ]
+    },
+    {
+      "file": "src/core/db.ts",
+      "exports": [
+        "applyRemoteRecords",
+        "clearDirtyEntries",
+        "collectBranchFolderIds",
+        "createId",
+        "exportBackupJson",
+        "getAllCards",
+        "getAllFolders",
+        "getConflictLogs",
+        "getDirtyEntries",
+        "getFolder",
+        "getLocalSettings",
+        "getLocalSyncMeta",
+        "hasDirtyEntries",
+        "importBackupJson",
+        "replaceConflictLogs",
+        "restoreFromConflictLog",
+        "saveCard",
+        "saveFolder",
+        "saveLocalSettings",
+        "setLocalSyncMeta",
+        "softDeleteCard",
+        "softDeleteFolderTree"
+      ],
+      "functions": [
+        "applyRemoteRecords",
+        "clearDirtyEntries",
+        "collectBranchFolderIds",
+        "createId",
+        "dirtyKey",
+        "exportBackupJson",
+        "getAllCards",
+        "getAllFolders",
+        "getCard",
+        "getConflictLogs",
+        "getDirtyEntries",
+        "getFolder",
+        "getLocalSettings",
+        "getLocalSyncMeta",
+        "getMetaValue",
+        "hasDirtyEntries",
+        "importBackupJson",
+        "mapLegacyCard",
+        "normalizeStatus",
+        "openDb",
+        "replaceConflictLogs",
+        "reqToPromise",
+        "restoreFromConflictLog",
+        "saveCard",
+        "saveFolder",
+        "saveLocalSettings",
+        "setLocalSyncMeta",
+        "setMetaValue",
+        "softDeleteCard",
+        "softDeleteFolderTree",
+        "txDone"
+      ],
+      "imports": [
+        "./types.ts"
+      ]
+    },
+    {
+      "file": "src/core/sync.ts",
+      "exports": [
+        "checkSyncNeeded",
+        "getCurrentUser",
+        "initAuthListener",
+        "performManualSync",
+        "signInWithGoogle",
+        "signOutUser"
+      ],
+      "functions": [
+        "checkSyncNeeded",
+        "commitBatches",
+        "getCurrentUser",
+        "initAuthListener",
+        "omitUndefined",
+        "performManualSync",
+        "signInWithGoogle",
+        "signOutUser"
+      ],
+      "imports": [
+        "./db.ts",
+        "./types.ts",
+        "firebase/app",
+        "firebase/auth",
+        "firebase/firestore"
+      ]
+    },
+    {
+      "file": "src/core/types.ts",
+      "exports": [
+        "Card",
+        "CardStatus",
+        "ConflictLog",
+        "DirtyEntry",
+        "Folder",
+        "LocalSettings",
+        "StudyDirection",
+        "SyncButtonState",
+        "SyncMeta",
+        "ThemeMode",
+        "ViewName"
+      ],
+      "functions": [],
+      "imports": []
+    },
+    {
+      "file": "src/exam/exam.ts",
+      "exports": [
+        "initExam",
+        "renderExamSetup"
+      ],
+      "functions": [
+        "collectBranchCards",
+        "filterCards",
+        "flipCard",
+        "initExam",
+        "isExamSessionActive",
+        "rateCurrentCard",
+        "renderExamSetup",
+        "renderSession",
+        "resetCardAiState",
+        "triggerAiEvaluation",
+        "undoLastRating"
+      ],
+      "imports": [
+        "../core/ai.ts",
+        "../core/db.ts",
+        "../core/types.ts",
+        "../ui.ts"
+      ]
+    },
+    {
+      "file": "src/main-menu/main-menu.ts",
+      "exports": [
+        "initMainMenu",
+        "openFolderDialog",
+        "refreshAuthStatusInSettings",
+        "renderMainMenu",
+        "setSyncButtonState"
+      ],
+      "functions": [
+        "buildFolderPath",
+        "collectBranchCounts",
+        "initMainMenu",
+        "openBackupDialog",
+        "openFolderDialog",
+        "openSettingsDialog",
+        "populateLangSelect",
+        "refreshAuthStatusInSettings",
+        "renderConflictLogList",
+        "renderMainMenu",
+        "renderSearchResults",
+        "setSyncButtonState"
+      ],
+      "imports": [
+        "../core/ai.ts",
+        "../core/db.ts",
+        "../core/types.ts",
+        "../ui.ts"
+      ]
+    },
+    {
+      "file": "src/main.ts",
+      "exports": [],
+      "functions": [
+        "applyTheme",
+        "boot",
+        "openExam",
+        "openMainMenu",
+        "openProjectOverview",
+        "refreshSyncIndicator",
+        "runManualSync",
+        "seedLocalDevState",
+        "showView",
+        "updateSettings"
+      ],
+      "imports": [
+        "./core/db.ts",
+        "./core/sync.ts",
+        "./core/types.ts",
+        "./exam/exam.ts",
+        "./main-menu/main-menu.ts",
+        "./project-overview/project-overview.ts",
+        "./styles.css",
+        "./ui.ts"
+      ]
+    },
+    {
+      "file": "src/project-overview/project-overview.ts",
+      "exports": [
+        "getActiveProjectFolderId",
+        "initProjectOverview",
+        "renderProjectOverview"
+      ],
+      "functions": [
+        "buildFolderPath",
+        "checkDuplicates",
+        "collectBranchCards",
+        "getActiveProjectFolderId",
+        "hideTranslationPopover",
+        "initProjectOverview",
+        "openCardDialog",
+        "openMoveDialog",
+        "persistCardFromDialog",
+        "renderCardDialogLenient",
+        "renderProjectOverview",
+        "resetCardDialogForm",
+        "updateImagePreview",
+        "updateTranslationSuggestion"
+      ],
+      "imports": [
+        "../core/ai.ts",
+        "../core/db.ts",
+        "../core/types.ts",
+        "../ui.ts"
+      ]
+    },
+    {
+      "file": "src/ui.ts",
+      "exports": [
+        "LANGS",
+        "bindDirectionToggleButtons",
+        "el",
+        "getCardStatusForDirection",
+        "mustGetEl",
+        "syncDirectionToggleButtons"
+      ],
+      "functions": [
+        "bindDirectionToggleButtons",
+        "el",
+        "getCardStatusForDirection",
+        "mustGetEl",
+        "syncDirectionToggleButtons"
+      ],
+      "imports": [
+        "./core/types.ts"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "file": "index.html",
+      "includes": [
+        "src/exam/exam.html",
+        "src/main-menu/backup-dialog.html",
+        "src/main-menu/folder-dialog.html",
+        "src/main-menu/main-menu.html",
+        "src/main-menu/settings-dialog.html",
+        "src/project-overview/card-dialog.html",
+        "src/project-overview/io-dialog.html",
+        "src/project-overview/move-dialog.html",
+        "src/project-overview/project-overview.html"
+      ]
+    },
+    {
+      "file": "src/exam/exam.html",
+      "sections": [
+        "view-exam"
+      ]
+    },
+    {
+      "file": "src/main-menu/backup-dialog.html",
+      "dialogs": [
+        "backup-dialog"
+      ]
+    },
+    {
+      "file": "src/main-menu/folder-dialog.html",
+      "dialogs": [
+        "folder-dialog"
+      ]
+    },
+    {
+      "file": "src/main-menu/main-menu.html",
+      "sections": [
+        "view-main-menu"
+      ]
+    },
+    {
+      "file": "src/main-menu/settings-dialog.html",
+      "dialogs": [
+        "settings-dialog"
+      ]
+    },
+    {
+      "file": "src/project-overview/card-dialog.html",
+      "dialogs": [
+        "card-dialog"
+      ]
+    },
+    {
+      "file": "src/project-overview/io-dialog.html",
+      "dialogs": [
+        "io-dialog"
+      ]
+    },
+    {
+      "file": "src/project-overview/move-dialog.html",
+      "dialogs": [
+        "move-dialog"
+      ]
+    },
+    {
+      "file": "src/project-overview/project-overview.html",
+      "sections": [
+        "view-project-overview"
+      ]
+    }
+  ],
+  "styles": [
+    "src/styles.css"
+  ],
+  "configs": [
+    "configs/.firebaserc",
+    "configs/firebase.json",
+    "configs/firestore.rules",
+    "configs/vite.config.ts"
+  ],
+  "firebase": [
+    "configs/firebase.json",
+    "configs/firestore.rules"
+  ],
+  "tests": [
+    "tests/e2e.spec.ts"
+  ],
+  "skills": [
+    "apple-hig-skills",
+    "code-habits",
+    "codebase-cleaner",
+    "grill-me",
+    "ponytail"
+  ],
+  "scripts": [
+    "dev",
+    "build",
+    "preview",
+    "check:fast",
+    "check:deep",
+    "manifest",
+    "test:e2e"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "kartei-app",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config configs/vite.config.ts",
+    "build": "vite build --config configs/vite.config.ts",
+    "preview": "vite preview --config configs/vite.config.ts",
+    "check:fast": "node tools/repo-checker.mjs fast",
+    "check:deep": "node tools/repo-checker.mjs deep",
+    "manifest": "node tools/generate-manifest.mjs",
+    "test:e2e": "playwright test --config tests/playwright.config.ts"
+  },
+  "dependencies": {
+    "firebase": "^11.6.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@playwright/test": "^1.51.1",
+    "dependency-cruiser": "^16.10.1",
+    "html-validate": "^9.4.0",
+    "jscpd": "^4.0.5",
+    "knip": "^5.47.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.3",
+    "vite-plugin-pwa": "^0.21.2"
+  }
+}

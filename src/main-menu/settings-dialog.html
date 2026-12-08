@@ -1,0 +1,48 @@
+<dialog id="settings-dialog" class="native-dialog">
+	<form method="dialog" id="settings-form" class="dialog-form">
+		<h2 class="dialog-title">Einstellungen</h2>
+
+		<div class="settings-section">
+			<div class="field-label">Cloud-Konto (Firebase)</div>
+			<div class="account-row">
+				<span id="settings-auth-status" class="muted-text">Nicht angemeldet</span>
+				<button type="button" id="settings-auth-btn" class="btn-small">Mit Google anmelden</button>
+			</div>
+		</div>
+
+		<label class="field-label" for="set-lang-front">Sprache der Vorderseite (Begriff)</label>
+		<select id="set-lang-front" class="field-input"></select>
+
+		<label class="field-label" for="set-lang-back">Sprache der Rückseite (Übersetzung)</label>
+		<select id="set-lang-back" class="field-input"></select>
+
+		<label class="field-label" for="set-theme">Darstellung</label>
+		<select id="set-theme" class="field-input">
+			<option value="auto">Automatisch (wie das Gerät)</option>
+			<option value="light">Hell</option>
+			<option value="dark">Dunkel</option>
+		</select>
+
+		<label class="field-label" for="set-deepseek-api-key">DEEPSEEK_API_KEY (nur lokal)</label>
+		<input type="password" id="set-deepseek-api-key" class="field-input" autocomplete="off" placeholder="sk-...">
+
+		<label class="field-label" for="set-deepseek-base-url">DEEPSEEK_BASE_URL</label>
+		<input type="url" id="set-deepseek-base-url" class="field-input" placeholder="https://api.deepseek.com">
+
+		<label class="field-label" for="set-deepseek-model">DEEPSEEK_MODEL</label>
+		<input type="text" id="set-deepseek-model" class="field-input" placeholder="deepseek-chat">
+
+		<label class="field-label" for="set-jev-api-key">JEV_API_KEY (nur lokal)</label>
+		<input type="password" id="set-jev-api-key" class="field-input" autocomplete="off" placeholder="JEV API Key">
+
+		<div class="settings-section">
+			<div class="field-label">Konflikt-Verlauf (max. 30 überschriebene Versionen)</div>
+			<div id="conflict-log-list" class="conflict-list"></div>
+		</div>
+
+		<div class="dialog-actions">
+			<button type="submit" id="settings-save-btn" class="btn-primary">Speichern</button>
+			<button type="button" id="settings-cancel-btn" class="btn-secondary">Abbrechen</button>
+		</div>
+	</form>
+</dialog>

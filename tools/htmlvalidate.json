@@ -1,0 +1,20 @@
+{
+  "extends": ["html-validate:recommended"],
+  "rules": {
+    "prefer-native-element": "error",
+    "no-implicit-button-type": "error",
+    "no-inline-style": "error"
+  },
+  "elements": [
+    "html5",
+    {
+      "div": {
+        "attributes": {
+          "popover": {
+            "enum": ["auto", "manual", ""]
+          }
+        }
+      }
+    }
+  ]
+}

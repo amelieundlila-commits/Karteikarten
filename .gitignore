@@ -1,2 +1,8 @@
 # Lokaler Entwicklungs-Export (enthält API-Keys & Karten – niemals committen!)
 local-dev-state.json
+kartei-backup-*.json
+node_modules/
+dist/
+playwright-report/
+test-results/
+.firebase/

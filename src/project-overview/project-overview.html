@@ -1,0 +1,36 @@
+<section id="view-project-overview" class="view hidden">
+	<button type="button" id="project-back-btn" class="back-btn">‹ Hauptübersicht</button>
+
+	<div class="project-header">
+		<h1 id="project-title" class="view-title">Ordner</h1>
+		<button type="button" id="project-add-card-btn" class="icon-btn" title="Neue Karte" aria-label="Neue Karte">➕</button>
+	</div>
+
+	<div id="project-direction-toggle" class="segmented-control" role="group" aria-label="Lernrichtung">
+		<button type="button" class="seg-btn active" data-dir="fwd">
+			<span>Begriff → Übersetzung</span>
+			<small>z. B. Deutsch → Englisch</small>
+		</button>
+		<button type="button" class="seg-btn" data-dir="rev">
+			<span>Übersetzung → Begriff</span>
+			<small>z. B. Englisch → Deutsch</small>
+		</button>
+	</div>
+
+	<div id="project-chips" class="chips-row"></div>
+
+	<div class="action-bar">
+		<button type="button" id="start-exam-btn" class="btn-primary btn-inline">Prüfung starten</button>
+		<button type="button" id="add-subfolder-btn" class="btn-secondary btn-inline">+ Unterordner</button>
+		<button type="button" id="open-io-btn" class="btn-secondary btn-inline">⇅ Import / Export</button>
+	</div>
+
+	<div id="subfolders-section" class="hidden">
+		<h2 class="section-heading">Unterordner</h2>
+		<div id="subfolder-list" class="list-stack"></div>
+	</div>
+
+	<h2 class="section-heading">Karten in diesem Ordner</h2>
+	<p id="cards-empty-text" class="muted-text hidden">Keine direkten Karten.</p>
+	<div id="project-card-list" class="list-stack"></div>
+</section>
