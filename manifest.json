@@ -188,6 +188,7 @@
         "refreshAuthStatusInSettings",
         "renderConflictLogList",
         "renderMainMenu",
+        "renderRootFolderRow",
         "renderSearchResults",
         "setSyncButtonState"
       ],
@@ -261,6 +262,7 @@
         "bindDirectionToggleButtons",
         "el",
         "getCardStatusForDirection",
+        "icon",
         "mustGetEl",
         "syncDirectionToggleButtons"
       ],
@@ -268,6 +270,7 @@
         "bindDirectionToggleButtons",
         "el",
         "getCardStatusForDirection",
+        "icon",
         "mustGetEl",
         "syncDirectionToggleButtons"
       ],

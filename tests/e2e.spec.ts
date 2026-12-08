@@ -150,4 +150,106 @@ test.describe("Kartei App E2E", () => {
 
 		expect(errors).toEqual([]);
 	});
+
+	test("fits iPhone 15 Pro Max, iPad Air, and MacBook Air with 44px touch targets", async ({
+		page,
+	}) => {
+		const viewports = [
+			{ name: "iPhone 15 Pro Max", width: 430, height: 932 },
+			{ name: "iPad Air", width: 820, height: 1180 },
+			{ name: "MacBook Air", width: 1440, height: 900 },
+		];
+
+		await page.setViewportSize({ width: 430, height: 932 });
+		await page.goto("/");
+
+		await page.click("#new-root-folder-btn");
+		await page.fill("#folder-name-input", "Englisch");
+		await page.click("#folder-save-btn");
+
+		await page.locator(".row-open-btn", { hasText: "Englisch" }).click();
+		await page.click("#project-add-card-btn");
+		await page.fill("#card-term-input", "Hund");
+		await page.fill("#card-def-input", "dog");
+		await page.click("#card-done-btn");
+		await page.click("#project-back-btn");
+
+		const assertViewportMetrics = async (label: string) => {
+			const result = await page.evaluate(() => {
+				const overflowX = document.documentElement.scrollWidth > window.innerWidth;
+				const smallButtons: string[] = [];
+				for (const button of document.querySelectorAll("button")) {
+					const rect = button.getBoundingClientRect();
+					if (rect.width === 0 && rect.height === 0) continue;
+					if (rect.width < 43.5 || rect.height < 43.5) {
+						smallButtons.push(
+							`${button.id || button.className}: ${Math.round(rect.width)}x${Math.round(rect.height)}`,
+						);
+					}
+				}
+				return { overflowX, smallButtons };
+			});
+			expect(result.overflowX, `${label} horizontal overflow`).toBe(false);
+			expect(result.smallButtons, `${label} touch targets < 44px`).toEqual([]);
+		};
+
+		for (const vp of viewports) {
+			await page.setViewportSize({ width: vp.width, height: vp.height });
+			await expect(page.locator("#view-main-menu")).toBeVisible();
+			await assertViewportMetrics(`${vp.name} Main Menu`);
+
+			await page.locator(".row-open-btn", { hasText: "Englisch" }).click();
+			await expect(page.locator("#view-project-overview")).toBeVisible();
+			await assertViewportMetrics(`${vp.name} Project Overview`);
+
+			await page.click("#start-exam-btn");
+			await expect(page.locator("#exam-setup-panel")).toBeVisible();
+			await assertViewportMetrics(`${vp.name} Exam Setup`);
+
+			await page.click("#exam-setup-back-btn");
+			await page.click("#project-back-btn");
+		}
+	});
+
+	test("renames and archives/unarchives projects only inside folder view", async ({ page }) => {
+		await page.setViewportSize({ width: 430, height: 932 });
+		await page.goto("/");
+
+		await page.click("#new-root-folder-btn");
+		await page.fill("#folder-name-input", "Vokabeln");
+		await page.click("#folder-save-btn");
+		await expect(page.locator("#main-folder-list")).toContainText("Vokabeln");
+
+		// Main Menu folder rows must not expose rename/archive buttons
+		await expect(page.getByRole("button", { name: "Ordner Vokabeln umbenennen" })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Ordner Vokabeln archivieren" })).toHaveCount(0);
+
+		// Rename & archive from inside Project Overview
+		await page.locator(".row-open-btn", { hasText: "Vokabeln" }).click();
+		await page.click("#project-rename-btn");
+		await expect(page.locator("#folder-dialog")).toHaveJSProperty("open", true);
+		await page.fill("#folder-name-input", "Französisch B1");
+		await page.click("#folder-save-btn");
+		await expect(page.locator("#project-title")).toHaveText("Französisch B1");
+
+		await page.click("#project-archive-btn");
+		await expect(page.locator("#project-archived-badge")).toBeVisible();
+		await page.click("#project-back-btn");
+
+		await expect(page.locator("#main-folder-list")).not.toContainText("Französisch B1");
+		await expect(page.locator("#main-archive-section")).toBeVisible();
+		await expect(page.locator("#main-archive-count")).toHaveText("1");
+		await expect(page.locator("#sync-btn")).toHaveAttribute("data-state", "dirty");
+
+		// Open archived folder from Archiv and unarchive inside folder view
+		await page.locator("#main-archive-section summary").click();
+		await expect(page.locator("#main-archive-list")).toContainText("Französisch B1");
+		await page.locator("#main-archive-list .row-open-btn", { hasText: "Französisch B1" }).click();
+		await page.click("#project-archive-btn");
+		await expect(page.locator("#project-archived-badge")).toBeHidden();
+		await page.click("#project-back-btn");
+
+		await expect(page.locator("#main-folder-list")).toContainText("Französisch B1");
+		await expect(page.locator("#main-archive-section")).toBeHidden();
+	});
 });

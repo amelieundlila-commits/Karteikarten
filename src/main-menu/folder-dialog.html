@@ -1,9 +1,13 @@
 <dialog id="folder-dialog" class="native-dialog">
 	<form method="dialog" id="folder-form" class="dialog-form">
 		<h2 class="dialog-title" id="folder-dialog-title">Neuen Ordner anlegen</h2>
-		<label class="field-label" for="folder-name-input">Ordnername</label>
-		<input type="text" id="folder-name-input" class="field-input" placeholder="z. B. Französisch" required>
-		<div class="dialog-actions">
+		<div class="dialog-group">
+			<div class="dialog-row dialog-row-field">
+				<label class="field-label" for="folder-name-input">Ordnername</label>
+				<input type="text" id="folder-name-input" class="field-input" placeholder="z. B. Französisch" required>
+			</div>
+		</div>
+		<div class="dialog-actions dialog-actions-row">
 			<button type="submit" id="folder-save-btn" class="btn-primary">Erstellen</button>
 			<button type="button" id="folder-cancel-btn" class="btn-secondary">Abbrechen</button>
 		</div>

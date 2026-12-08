@@ -2,45 +2,60 @@
 	<form method="dialog" id="settings-form" class="dialog-form">
 		<h2 class="dialog-title">Einstellungen</h2>
 
-		<div class="settings-section">
-			<div class="field-label">Cloud-Konto (Firebase)</div>
-			<div class="account-row">
+		<div class="dialog-section-label">Cloud-Konto (Firebase)</div>
+		<div class="dialog-group">
+			<div class="dialog-row">
 				<span id="settings-auth-status" class="muted-text">Nicht angemeldet</span>
-				<button type="button" id="settings-auth-btn" class="btn-small">Mit Google anmelden</button>
+				<button type="button" id="settings-auth-btn" class="btn-tinted btn-compact">Mit Google anmelden</button>
 			</div>
 		</div>
 
-		<label class="field-label" for="set-lang-front">Sprache der Vorderseite (Begriff)</label>
-		<select id="set-lang-front" class="field-input"></select>
+		<div class="dialog-section-label">Sprachen &amp; Darstellung</div>
+		<div class="dialog-group">
+			<div class="dialog-row dialog-row-select">
+				<label class="field-label" for="set-lang-front">Vorderseite</label>
+				<select id="set-lang-front" class="field-select"></select>
+			</div>
+			<div class="dialog-row dialog-row-select">
+				<label class="field-label" for="set-lang-back">Rückseite</label>
+				<select id="set-lang-back" class="field-select"></select>
+			</div>
+			<div class="dialog-row dialog-row-select">
+				<label class="field-label" for="set-theme">Darstellung</label>
+				<select id="set-theme" class="field-select">
+					<option value="auto">Automatisch</option>
+					<option value="light">Hell</option>
+					<option value="dark">Dunkel</option>
+				</select>
+			</div>
+		</div>
 
-		<label class="field-label" for="set-lang-back">Sprache der Rückseite (Übersetzung)</label>
-		<select id="set-lang-back" class="field-input"></select>
+		<div class="dialog-section-label">KI-Schnittstellen (nur lokal)</div>
+		<div class="dialog-group">
+			<div class="dialog-row dialog-row-field">
+				<label class="field-label" for="set-deepseek-api-key">DEEPSEEK_API_KEY</label>
+				<input type="password" id="set-deepseek-api-key" class="field-input" autocomplete="off" placeholder="sk-...">
+			</div>
+			<div class="dialog-row dialog-row-field">
+				<label class="field-label" for="set-deepseek-base-url">DEEPSEEK_BASE_URL</label>
+				<input type="url" id="set-deepseek-base-url" class="field-input" placeholder="https://api.deepseek.com">
+			</div>
+			<div class="dialog-row dialog-row-field">
+				<label class="field-label" for="set-deepseek-model">DEEPSEEK_MODEL</label>
+				<input type="text" id="set-deepseek-model" class="field-input" placeholder="deepseek-chat">
+			</div>
+			<div class="dialog-row dialog-row-field">
+				<label class="field-label" for="set-jev-api-key">JEV_API_KEY</label>
+				<input type="password" id="set-jev-api-key" class="field-input" autocomplete="off" placeholder="JEV API Key">
+			</div>
+		</div>
 
-		<label class="field-label" for="set-theme">Darstellung</label>
-		<select id="set-theme" class="field-input">
-			<option value="auto">Automatisch (wie das Gerät)</option>
-			<option value="light">Hell</option>
-			<option value="dark">Dunkel</option>
-		</select>
-
-		<label class="field-label" for="set-deepseek-api-key">DEEPSEEK_API_KEY (nur lokal)</label>
-		<input type="password" id="set-deepseek-api-key" class="field-input" autocomplete="off" placeholder="sk-...">
-
-		<label class="field-label" for="set-deepseek-base-url">DEEPSEEK_BASE_URL</label>
-		<input type="url" id="set-deepseek-base-url" class="field-input" placeholder="https://api.deepseek.com">
-
-		<label class="field-label" for="set-deepseek-model">DEEPSEEK_MODEL</label>
-		<input type="text" id="set-deepseek-model" class="field-input" placeholder="deepseek-chat">
-
-		<label class="field-label" for="set-jev-api-key">JEV_API_KEY (nur lokal)</label>
-		<input type="password" id="set-jev-api-key" class="field-input" autocomplete="off" placeholder="JEV API Key">
-
-		<div class="settings-section">
-			<div class="field-label">Konflikt-Verlauf (max. 30 überschriebene Versionen)</div>
+		<div class="dialog-section-label">Konflikt-Verlauf</div>
+		<div class="dialog-group">
 			<div id="conflict-log-list" class="conflict-list"></div>
 		</div>
 
-		<div class="dialog-actions">
+		<div class="dialog-actions dialog-actions-row">
 			<button type="submit" id="settings-save-btn" class="btn-primary">Speichern</button>
 			<button type="button" id="settings-cancel-btn" class="btn-secondary">Abbrechen</button>
 		</div>

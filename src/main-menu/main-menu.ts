@@ -17,6 +17,7 @@ import {
 	LANGS,
 	bindDirectionToggleButtons,
 	el,
+	icon,
 	mustGetEl,
 	syncDirectionToggleButtons,
 } from "../ui.ts";
@@ -34,6 +35,7 @@ interface MainMenuDeps {
 
 let deps: MainMenuDeps;
 let folderDialogParentId: string | null = null;
+let editingFolder: Folder | null = null;
 let syncResetTimer: number | null = null;
 
 function buildFolderPath(folder: Folder, folderMap: Map<string, Folder>): string {
@@ -76,10 +78,7 @@ function renderSearchResults(folders: Folder[], cards: Card[]): void {
 		[card.term, card.def, card.note ?? ""].some((text) => normalizeAnswer(text).includes(query)),
 	);
 
-	const nodes: HTMLElement[] = [
-		el("p", { className: "muted-text", text: `${hits.length} Treffer` }),
-	];
-
+	const rows: HTMLElement[] = [];
 	for (const card of hits.slice(0, 50)) {
 		const folder = folderMap.get(card.folderId);
 		const openBtn = el(
@@ -92,19 +91,73 @@ function renderSearchResults(folders: Folder[], cards: Card[]): void {
 				el("div", { className: "row-sub", text: card.def }),
 				el("div", {
 					className: "row-note",
-					text: folder ? `📁 ${buildFolderPath(folder, folderMap)}` : "",
+					text: folder ? buildFolderPath(folder, folderMap) : "",
 				}),
 			),
+			el("span", { className: "row-chevron" }, icon("chevron")),
 		);
 		openBtn.addEventListener("click", () => {
 			if (folder) void deps.onOpenFolder(folder.id);
 		});
-		nodes.push(el("div", { className: "row-card" }, openBtn));
+		rows.push(el("div", { className: "list-row" }, openBtn));
 	}
 
-	resultsBox.replaceChildren(...nodes);
+	resultsBox.replaceChildren(
+		el("p", { className: "section-heading", text: `${hits.length} Treffer` }),
+		el("div", { className: "inset-group" }, ...rows),
+	);
 	resultsBox.classList.remove("hidden");
 	folderList.classList.add("hidden");
+}
+
+function renderRootFolderRow(folder: Folder, folders: Folder[], cards: Card[]): HTMLElement {
+	const counts = collectBranchCounts(folder.id, folders, cards);
+	const subParts = [`${counts.cardCount} Karten`];
+	if (counts.subfolderCount > 0) subParts.push(`${counts.subfolderCount} Unterordner`);
+
+	const openBtn = el(
+		"button",
+		{ type: "button", className: "row-open-btn" },
+		el("div", { className: "badge-letter", text: folder.name.charAt(0).toUpperCase() }),
+		el(
+			"div",
+			{ className: "row-text-col" },
+			el("div", { className: "row-title", text: folder.name }),
+			el("div", { className: "row-sub", text: subParts.join(" · ") }),
+		),
+		el("span", { className: "row-chevron" }, icon("chevron")),
+	);
+	openBtn.addEventListener("click", () => {
+		void deps.onOpenFolder(folder.id);
+	});
+
+	const deleteBtn = el(
+		"button",
+		{
+			type: "button",
+			className: "row-action-btn danger-action",
+			title: "Ordner löschen",
+			ariaLabel: `Ordner ${folder.name} löschen`,
+		},
+		icon("trash"),
+	);
+	deleteBtn.addEventListener("click", () => {
+		if (!confirm(`Ordner "${folder.name}" wirklich löschen? (inkl. Unterordner und Karten)`)) {
+			return;
+		}
+		void (async () => {
+			await softDeleteFolderTree(folder.id);
+			await deps.onDataMutated();
+			await renderMainMenu();
+		})();
+	});
+
+	return el(
+		"div",
+		{ className: "list-row" },
+		openBtn,
+		el("div", { className: "row-actions" }, deleteBtn),
+	);
 }
 
 export async function renderMainMenu(): Promise<void> {
@@ -113,57 +166,24 @@ export async function renderMainMenu(): Promise<void> {
 	syncDirectionToggleButtons("main-direction-toggle", settings.direction);
 
 	const rootFolders = folders.filter((folder) => folder.parentId === null);
+	const activeFolders = rootFolders.filter((folder) => !folder.archived);
+	const archivedFolders = rootFolders.filter((folder) => Boolean(folder.archived));
+
 	mustGetEl<HTMLElement>("main-empty-banner").classList.toggle("hidden", rootFolders.length > 0);
-	mustGetEl<HTMLElement>("main-search-input").classList.toggle("hidden", cards.length === 0);
+	mustGetEl<HTMLElement>("main-search-wrap").classList.toggle("hidden", cards.length === 0);
 
-	const folderList = mustGetEl<HTMLElement>("main-folder-list");
-	const rows = rootFolders.map((folder) => {
-		const counts = collectBranchCounts(folder.id, folders, cards);
-		const subParts = [`${counts.cardCount} Karten`];
-		if (counts.subfolderCount > 0) subParts.push(`${counts.subfolderCount} Unterordner`);
+	mustGetEl<HTMLElement>("main-folder-list").replaceChildren(
+		...activeFolders.map((folder) => renderRootFolderRow(folder, folders, cards)),
+	);
+	mustGetEl<HTMLElement>("main-archive-list").replaceChildren(
+		...archivedFolders.map((folder) => renderRootFolderRow(folder, folders, cards)),
+	);
+	mustGetEl<HTMLElement>("main-archive-count").textContent = String(archivedFolders.length);
+	mustGetEl<HTMLElement>("main-archive-section").classList.toggle(
+		"hidden",
+		archivedFolders.length === 0,
+	);
 
-		const openBtn = el(
-			"button",
-			{ type: "button", className: "row-open-btn" },
-			el("div", { className: "badge-letter", text: folder.name.charAt(0).toUpperCase() }),
-			el(
-				"div",
-				{ className: "row-text-col" },
-				el("div", { className: "row-title", text: folder.name }),
-				el("div", { className: "row-sub", text: subParts.join(" · ") }),
-			),
-		);
-		openBtn.addEventListener("click", () => {
-			void deps.onOpenFolder(folder.id);
-		});
-
-		const deleteBtn = el("button", {
-			type: "button",
-			className: "row-action-btn",
-			text: "🗑️",
-			title: "Ordner löschen",
-			ariaLabel: `Ordner ${folder.name} löschen`,
-		});
-		deleteBtn.addEventListener("click", () => {
-			if (!confirm(`Ordner "${folder.name}" wirklich löschen? (inkl. Unterordner und Karten)`)) {
-				return;
-			}
-			void (async () => {
-				await softDeleteFolderTree(folder.id);
-				await deps.onDataMutated();
-				await renderMainMenu();
-			})();
-		});
-
-		return el(
-			"div",
-			{ className: "row-card" },
-			openBtn,
-			el("div", { className: "row-actions" }, deleteBtn),
-		);
-	});
-
-	folderList.replaceChildren(...rows);
 	renderSearchResults(folders, cards);
 }
 
@@ -192,15 +212,26 @@ export function setSyncButtonState(state: SyncButtonState): void {
 	}
 }
 
-export function openFolderDialog(parentId: string | null): void {
-	folderDialogParentId = parentId;
+export function openFolderDialog(
+	parentId: string | null,
+	folderToEdit: Folder | null = null,
+): void {
+	folderDialogParentId = folderToEdit ? folderToEdit.parentId : parentId;
+	editingFolder = folderToEdit;
 	const dialog = mustGetEl<HTMLDialogElement>("folder-dialog");
 	const title = mustGetEl<HTMLElement>("folder-dialog-title");
+	const saveBtn = mustGetEl<HTMLButtonElement>("folder-save-btn");
 	const input = mustGetEl<HTMLInputElement>("folder-name-input");
-	title.textContent = parentId ? "Neuen Unterordner anlegen" : "Neuen Ordner anlegen";
-	input.value = "";
+	title.textContent = folderToEdit
+		? "Ordner umbenennen"
+		: parentId
+			? "Neuen Unterordner anlegen"
+			: "Neuen Ordner anlegen";
+	saveBtn.textContent = folderToEdit ? "Speichern" : "Erstellen";
+	input.value = folderToEdit ? folderToEdit.name : "";
 	dialog.showModal();
 	input.focus();
+	if (folderToEdit) input.select();
 }
 
 async function openBackupDialog(): Promise<void> {
@@ -226,7 +257,7 @@ async function renderConflictLogList(): Promise<void> {
 	const logs = await getConflictLogs();
 	if (logs.length === 0) {
 		container.replaceChildren(
-			el("p", { className: "muted-text", text: "Keine Konflikte gespeichert." }),
+			el("p", { className: "muted-text conflict-empty", text: "Keine Konflikte gespeichert." }),
 		);
 		return;
 	}
@@ -238,7 +269,7 @@ async function renderConflictLogList(): Promise<void> {
 		const timeText = new Date(entry.occurredAt).toLocaleString("de-DE");
 		const restoreBtn = el("button", {
 			type: "button",
-			className: "btn-small",
+			className: "btn-tinted btn-compact",
 			text: "Wiederherstellen",
 		});
 		restoreBtn.addEventListener("click", () => {
@@ -294,10 +325,7 @@ async function openSettingsDialog(): Promise<void> {
 	mustGetEl<HTMLDialogElement>("settings-dialog").showModal();
 }
 
-export function initMainMenu(
-	nextDeps: MainMenuDeps,
-	onSubfolderCreated: () => Promise<void>,
-): void {
+export function initMainMenu(nextDeps: MainMenuDeps, onFolderSaved: () => Promise<void>): void {
 	deps = nextDeps;
 
 	mustGetEl<HTMLButtonElement>("sync-btn").addEventListener("click", () => {
@@ -328,22 +356,28 @@ export function initMainMenu(
 		event.preventDefault();
 		const name = mustGetEl<HTMLInputElement>("folder-name-input").value.trim();
 		if (!name) return;
+		const folderBeingEdited = editingFolder;
 		const parentId = folderDialogParentId;
+		editingFolder = null;
 		void (async () => {
-			await saveFolder({
-				id: createId("folder"),
-				name,
-				parentId,
-				updatedAt: Date.now(),
-				isDeleted: false,
-			});
+			if (folderBeingEdited) {
+				await saveFolder({ ...folderBeingEdited, name });
+			} else {
+				await saveFolder({
+					id: createId("folder"),
+					name,
+					parentId,
+					updatedAt: Date.now(),
+					isDeleted: false,
+				});
+			}
 			mustGetEl<HTMLDialogElement>("folder-dialog").close();
 			await deps.onDataMutated();
-			if (parentId) await onSubfolderCreated();
-			else await renderMainMenu();
+			await onFolderSaved();
 		})();
 	});
 	mustGetEl<HTMLButtonElement>("folder-cancel-btn").addEventListener("click", () => {
+		editingFolder = null;
 		mustGetEl<HTMLDialogElement>("folder-dialog").close();
 	});
 

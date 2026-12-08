@@ -17,6 +17,7 @@ service cloud.firestore {
     //      - name: string (required, 1..200 chars)
     //      - parentId: string (1..128 chars) or null (required)
     //      - color: string (optional, 0..64 chars)
+    //      - archived: bool (optional)
     //      - updatedAt: int (required, epoch ms 0..9999999999999)
     //      - isDeleted: bool (required; soft-delete flag)
     //
@@ -149,12 +150,13 @@ service cloud.firestore {
     function isValidFolderData(data, expectedId) {
       return data is map &&
         hasRequiredFields(data, ['id', 'name', 'parentId', 'updatedAt', 'isDeleted']) &&
-        hasOnlyAllowedFields(data, ['id', 'name', 'parentId', 'color', 'updatedAt', 'isDeleted']) &&
+        hasOnlyAllowedFields(data, ['id', 'name', 'parentId', 'color', 'archived', 'updatedAt', 'isDeleted']) &&
         isValidString(data.id, 1, 128) &&
         data.id == expectedId &&
         isValidString(data.name, 1, 200) &&
         (data.parentId == null || isValidString(data.parentId, 1, 128)) &&
         isValidOptionalString(data, 'color', 0, 64) &&
+        isValidOptionalBool(data, 'archived') &&
         isValidEpochMs(data.updatedAt) &&
         data.isDeleted is bool;
     }

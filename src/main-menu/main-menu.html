@@ -1,35 +1,63 @@
 <section id="view-main-menu" class="view">
-	<header class="app-header">
-		<h1 class="app-title">Kartei</h1>
-		<div class="header-actions">
-			<button type="button" id="sync-btn" class="sync-btn" data-state="synced" disabled aria-label="Mit Cloud synchronisieren">
-				Synchronisiert
+	<header class="nav-bar">
+		<button type="button" id="sync-btn" class="sync-btn" data-state="synced" disabled aria-label="Mit Cloud synchronisieren">
+			Synchronisiert
+		</button>
+		<div class="nav-actions">
+			<button type="button" id="open-settings-btn" class="nav-icon-btn" title="Einstellungen" aria-label="Einstellungen">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-1.5a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+				</svg>
 			</button>
-			<button type="button" id="open-settings-btn" class="icon-btn" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
-			<button type="button" id="open-backup-btn" class="icon-btn" title="Sicherung" aria-label="Sicherung">📥</button>
-			<button type="button" id="new-root-folder-btn" class="icon-btn" title="Neuer Ordner" aria-label="Neuer Ordner">➕</button>
+			<button type="button" id="open-backup-btn" class="nav-icon-btn" title="Sicherung" aria-label="Sicherung">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+				</svg>
+			</button>
+			<button type="button" id="new-root-folder-btn" class="nav-icon-btn nav-icon-accent" title="Neuer Ordner" aria-label="Neuer Ordner">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M12 5v14M5 12h14"></path>
+				</svg>
+			</button>
 		</div>
 	</header>
 
+	<h1 class="large-title">Kartei</h1>
+
 	<div id="main-direction-toggle" class="segmented-control" role="group" aria-label="Lernrichtung">
-		<button type="button" class="seg-btn active" data-dir="fwd">
-			<span>Begriff → Übersetzung</span>
-			<small>z. B. Deutsch → Englisch</small>
-		</button>
-		<button type="button" class="seg-btn" data-dir="rev">
-			<span>Übersetzung → Begriff</span>
-			<small>z. B. Englisch → Deutsch</small>
-		</button>
+		<button type="button" class="seg-btn active" data-dir="fwd">Begriff → Übersetzung</button>
+		<button type="button" class="seg-btn" data-dir="rev">Übersetzung → Begriff</button>
 	</div>
 
-	<div class="search-wrap">
-		<input type="search" id="main-search-input" class="field-input" placeholder="🔍 Vokabel suchen (alle Ordner) …" aria-label="Vokabel suchen">
+	<div id="main-search-wrap" class="search-wrap">
+		<svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.35-4.35"></path>
+		</svg>
+		<input type="search" id="main-search-input" class="search-input" placeholder="Suchen" aria-label="Vokabel suchen">
 	</div>
 
 	<div id="main-empty-banner" class="inset-card empty-banner hidden">
-		Noch keine Ordner. Tippe auf ➕ oder lade eine Sicherung über 📥.
+		Noch keine Ordner. Tippe oben auf + oder lade eine Sicherung.
 	</div>
 
-	<div id="main-search-results" class="list-stack hidden"></div>
-	<div id="main-folder-list" class="list-stack"></div>
+	<div id="main-search-results" class="search-results hidden"></div>
+	<div id="main-folder-list" class="inset-group"></div>
+
+	<details id="main-archive-section" class="archive-section hidden">
+		<summary class="archive-summary">
+			<span class="archive-summary-left">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"></path>
+				</svg>
+				<span>Archiv</span>
+			</span>
+			<span class="archive-summary-right">
+				<span id="main-archive-count" class="count-badge">0</span>
+				<svg class="icon archive-chevron" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="m9 6 6 6-6 6"></path>
+				</svg>
+			</span>
+		</summary>
+		<div id="main-archive-list" class="inset-group"></div>
+	</details>
 </section>

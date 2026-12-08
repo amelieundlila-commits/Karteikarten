@@ -6,6 +6,7 @@ import {
 	getAllFolders,
 	getFolder,
 	saveCard,
+	saveFolder,
 	softDeleteCard,
 	softDeleteFolderTree,
 } from "../core/db.ts";
@@ -14,6 +15,7 @@ import {
 	bindDirectionToggleButtons,
 	el,
 	getCardStatusForDirection,
+	icon,
 	mustGetEl,
 	syncDirectionToggleButtons,
 } from "../ui.ts";
@@ -24,6 +26,7 @@ interface ProjectOverviewDeps {
 	onBackToMainMenu: () => Promise<void>;
 	onOpenFolder: (folderId: string) => Promise<void>;
 	onOpenSubfolderDialog: (parentId: string) => void;
+	onOpenRenameFolderDialog: (folder: Folder) => void;
 	onStartExam: (folderId: string) => Promise<void>;
 	onDataMutated: () => Promise<void>;
 }
@@ -51,6 +54,7 @@ const EMPTY_IMG = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAA
 
 let deps: ProjectOverviewDeps;
 let activeFolderId: string | null = null;
+let activeFolder: Folder | null = null;
 let editingCard: Card | null = null;
 let movingCard: Card | null = null;
 let pendingImgWebp: string | undefined;
@@ -87,7 +91,7 @@ function updateTranslationSuggestion(termValue: string): void {
 	const popover = mustGetEl<HTMLElement>("translation-popover");
 	if (suggestion) {
 		suggestedTranslation = suggestion;
-		mustGetEl<HTMLElement>("translation-popover-text").textContent = `💡 Vorschlag: ${suggestion}`;
+		mustGetEl<HTMLElement>("translation-popover-text").textContent = `Vorschlag: ${suggestion}`;
 		if (!popover.matches(":popover-open")) {
 			popover.showPopover();
 		}
@@ -126,7 +130,7 @@ async function checkDuplicates(): Promise<void> {
 
 	const lines: HTMLElement[] = [
 		el("div", {
-			text: `⚠️ Schon vorhanden${matches.length > 1 ? ` (${matches.length}×)` : ""}:`,
+			text: `Schon vorhanden${matches.length > 1 ? ` (${matches.length}×)` : ""}:`,
 		}),
 	];
 	for (const match of matches.slice(0, 3)) {
@@ -321,9 +325,12 @@ async function openMoveDialog(card: Card): Promise<void> {
 export async function renderProjectOverview(folderId: string): Promise<void> {
 	const folder = await getFolder(folderId);
 	if (!folder || folder.isDeleted) {
+		activeFolder = null;
+		activeFolderId = null;
 		await deps.onBackToMainMenu();
 		return;
 	}
+	activeFolder = folder;
 	activeFolderId = folder.id;
 	const [folders, cards] = await Promise.all([getAllFolders(false), getAllCards(false)]);
 	const settings = deps.getSettings();
@@ -332,6 +339,14 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 	const backBtn = mustGetEl<HTMLButtonElement>("project-back-btn");
 	backBtn.textContent = folder.parentId ? "‹ Übergeordneter Ordner" : "‹ Hauptübersicht";
 	mustGetEl<HTMLElement>("project-title").textContent = folder.name;
+	mustGetEl<HTMLElement>("project-archived-badge").classList.toggle("hidden", !folder.archived);
+
+	const archiveBtn = mustGetEl<HTMLButtonElement>("project-archive-btn");
+	archiveBtn.classList.toggle("hidden", folder.parentId !== null);
+	archiveBtn.replaceChildren(icon(folder.archived ? "unarchive" : "archive"));
+	const archiveLabel = folder.archived ? "Aus Archiv holen" : "Ordner archivieren";
+	archiveBtn.title = archiveLabel;
+	archiveBtn.setAttribute("aria-label", archiveLabel);
 
 	const branchCards = collectBranchCards(folder.id, folders, cards);
 	const countBy = (status: string) =>
@@ -340,11 +355,31 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 	const starCount = branchCards.filter((card) => card.star).length;
 
 	mustGetEl<HTMLElement>("project-chips").replaceChildren(
-		el("span", { className: "chip green", text: `● Richtig ${countBy("richtig")}` }),
-		el("span", { className: "chip yellow", text: `● Mittel ${countBy("mittel")}` }),
-		el("span", { className: "chip red", text: `● Falsch ${countBy("falsch")}` }),
-		el("span", { className: "chip", text: `● Offen ${countBy("offen")}` }),
-		el("span", { className: "chip yellow", text: `★ ${starCount}` }),
+		el(
+			"span",
+			{ className: "stat-pill green" },
+			el("span", { className: "status-dot", dataset: { status: "richtig" } }),
+			`Richtig ${countBy("richtig")}`,
+		),
+		el(
+			"span",
+			{ className: "stat-pill yellow" },
+			el("span", { className: "status-dot", dataset: { status: "mittel" } }),
+			`Mittel ${countBy("mittel")}`,
+		),
+		el(
+			"span",
+			{ className: "stat-pill red" },
+			el("span", { className: "status-dot", dataset: { status: "falsch" } }),
+			`Falsch ${countBy("falsch")}`,
+		),
+		el(
+			"span",
+			{ className: "stat-pill" },
+			el("span", { className: "status-dot", dataset: { status: "offen" } }),
+			`Offen ${countBy("offen")}`,
+		),
+		el("span", { className: "stat-pill yellow", text: `★ ${starCount}` }),
 	);
 
 	const subfolders = folders.filter((item) => item.parentId === folder.id);
@@ -363,17 +398,21 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 				el("div", { className: "row-title", text: sub.name }),
 				el("div", { className: "row-sub", text: `${subBranch.length} Karten` }),
 			),
+			el("span", { className: "row-chevron" }, icon("chevron")),
 		);
 		openBtn.addEventListener("click", () => {
 			void deps.onOpenFolder(sub.id);
 		});
-		const deleteBtn = el("button", {
-			type: "button",
-			className: "row-action-btn",
-			text: "🗑️",
-			title: "Unterordner löschen",
-			ariaLabel: `Unterordner ${sub.name} löschen`,
-		});
+		const deleteBtn = el(
+			"button",
+			{
+				type: "button",
+				className: "row-action-btn danger-action",
+				title: "Unterordner löschen",
+				ariaLabel: `Unterordner ${sub.name} löschen`,
+			},
+			icon("trash"),
+		);
 		deleteBtn.addEventListener("click", () => {
 			if (!confirm(`Unterordner "${sub.name}" wirklich löschen?`)) return;
 			void (async () => {
@@ -384,7 +423,7 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 		});
 		return el(
 			"div",
-			{ className: "row-card" },
+			{ className: "list-row" },
 			openBtn,
 			el("div", { className: "row-actions" }, deleteBtn),
 		);
@@ -405,15 +444,21 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 		);
 		if (card.note) textCol.append(el("div", { className: "row-note", text: card.note }));
 
-		const leftWrap = el("div", { className: "row-open-btn" }, dot, textCol);
+		const leftWrap = el("div", { className: "card-row-main" }, dot, textCol);
+		if (card.imgWebp) {
+			leftWrap.append(el("img", { className: "thumb", src: card.imgWebp, alt: "Kartenbild" }));
+		}
 
-		const starBtn = el("button", {
-			type: "button",
-			className: `row-action-btn ${card.star ? "on" : ""}`,
-			text: card.star ? "★" : "☆",
-			title: "Markieren",
-			ariaLabel: "Karte markieren",
-		});
+		const starBtn = el(
+			"button",
+			{
+				type: "button",
+				className: `row-action-btn star-action ${card.star ? "on" : ""}`,
+				title: "Markieren",
+				ariaLabel: "Karte markieren",
+			},
+			icon(card.star ? "starFill" : "star"),
+		);
 		starBtn.addEventListener("click", () => {
 			void (async () => {
 				await saveCard({ ...card, star: !card.star });
@@ -422,33 +467,42 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 			})();
 		});
 
-		const editBtn = el("button", {
-			type: "button",
-			className: "row-action-btn",
-			text: "✏️",
-			title: "Bearbeiten",
-			ariaLabel: "Karte bearbeiten",
-		});
+		const editBtn = el(
+			"button",
+			{
+				type: "button",
+				className: "row-action-btn",
+				title: "Bearbeiten",
+				ariaLabel: "Karte bearbeiten",
+			},
+			icon("pencil"),
+		);
 		editBtn.addEventListener("click", () => openCardDialog(card));
 
-		const moveBtn = el("button", {
-			type: "button",
-			className: "row-action-btn",
-			text: "📁",
-			title: "Verschieben",
-			ariaLabel: "Karte verschieben",
-		});
+		const moveBtn = el(
+			"button",
+			{
+				type: "button",
+				className: "row-action-btn",
+				title: "Verschieben",
+				ariaLabel: "Karte verschieben",
+			},
+			icon("folder"),
+		);
 		moveBtn.addEventListener("click", () => {
 			void openMoveDialog(card);
 		});
 
-		const delBtn = el("button", {
-			type: "button",
-			className: "row-action-btn",
-			text: "🗑️",
-			title: "Löschen",
-			ariaLabel: "Karte löschen",
-		});
+		const delBtn = el(
+			"button",
+			{
+				type: "button",
+				className: "row-action-btn danger-action",
+				title: "Löschen",
+				ariaLabel: "Karte löschen",
+			},
+			icon("trash"),
+		);
 		delBtn.addEventListener("click", () => {
 			if (!confirm("Karte wirklich löschen?")) return;
 			void (async () => {
@@ -458,13 +512,9 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 			})();
 		});
 
-		const actions = el("div", { className: "row-actions" });
-		if (card.imgWebp) {
-			actions.append(el("img", { className: "thumb", src: card.imgWebp, alt: "Kartenbild" }));
-		}
-		actions.append(starBtn, editBtn, moveBtn, delBtn);
+		const actions = el("div", { className: "row-actions" }, starBtn, editBtn, moveBtn, delBtn);
 
-		return el("div", { className: "row-card" }, leftWrap, actions);
+		return el("div", { className: "list-row card-row" }, leftWrap, actions);
 	});
 
 	mustGetEl<HTMLElement>("project-card-list").replaceChildren(...cardRows);
@@ -486,6 +536,24 @@ export function initProjectOverview(nextDeps: ProjectOverviewDeps): void {
 			const current = await getFolder(activeFolderId);
 			if (current?.parentId) await deps.onOpenFolder(current.parentId);
 			else await deps.onBackToMainMenu();
+		})();
+	});
+
+	mustGetEl<HTMLButtonElement>("project-rename-btn").addEventListener("click", () => {
+		if (activeFolder) deps.onOpenRenameFolderDialog(activeFolder);
+	});
+
+	mustGetEl<HTMLButtonElement>("project-archive-btn").addEventListener("click", () => {
+		if (!activeFolder || activeFolder.parentId !== null) return;
+		const currentFolder = activeFolder;
+		void (async () => {
+			await saveFolder(
+				currentFolder.archived
+					? { ...currentFolder, archived: undefined }
+					: { ...currentFolder, archived: true },
+			);
+			await deps.onDataMutated();
+			await renderProjectOverview(currentFolder.id);
 		})();
 	});
 

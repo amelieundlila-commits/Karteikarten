@@ -129,7 +129,8 @@ async function boot(): Promise<void> {
 		},
 		async () => {
 			const activeId = getActiveProjectFolderId();
-			if (activeId) await renderProjectOverview(activeId);
+			if (currentView === "project-overview" && activeId) await renderProjectOverview(activeId);
+			else await renderMainMenu();
 		},
 	);
 
@@ -139,6 +140,7 @@ async function boot(): Promise<void> {
 		onBackToMainMenu: openMainMenu,
 		onOpenFolder: openProjectOverview,
 		onOpenSubfolderDialog: (parentId) => openFolderDialog(parentId),
+		onOpenRenameFolderDialog: (folder) => openFolderDialog(folder.parentId, folder),
 		onStartExam: openExam,
 		onDataMutated: refreshSyncIndicator,
 	});

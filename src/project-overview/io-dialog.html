@@ -4,13 +4,15 @@
 		<p class="muted-text">
 			Pro Zeile eine Karte: Begriff ; Übersetzung ; Notiz (Notiz optional). Tabulator, | oder = geht ebenfalls.
 		</p>
-		<label class="field-label" for="io-text-area">Textdaten</label>
-		<textarea id="io-text-area" class="field-textarea mono-area" placeholder="Baum;tree&#10;Haus;house;This is my house."></textarea>
+		<div class="dialog-section-label">Textdaten</div>
+		<div class="dialog-group">
+			<textarea id="io-text-area" class="field-textarea mono-area" placeholder="Baum;tree&#10;Haus;house;This is my house." aria-label="Textdaten"></textarea>
+		</div>
 		<div id="io-status-msg" class="status-msg hidden"></div>
 		<div class="dialog-actions">
 			<button type="button" id="io-import-btn" class="btn-primary">Importieren</button>
-			<button type="button" id="io-export-btn" class="btn-secondary">Karten als Text anzeigen</button>
-			<button type="button" id="io-copy-btn" class="btn-secondary">Text kopieren</button>
+			<button type="button" id="io-export-btn" class="btn-tinted">Karten als Text anzeigen</button>
+			<button type="button" id="io-copy-btn" class="btn-tinted">Text kopieren</button>
 			<button type="submit" id="io-close-btn" class="btn-secondary">Schließen</button>
 		</div>
 	</form>

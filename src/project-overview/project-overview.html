@@ -1,36 +1,53 @@
 <section id="view-project-overview" class="view hidden">
-	<button type="button" id="project-back-btn" class="back-btn">‹ Hauptübersicht</button>
+	<header class="nav-bar">
+		<button type="button" id="project-back-btn" class="back-btn">‹ Hauptübersicht</button>
+		<div class="nav-actions">
+			<button type="button" id="project-rename-btn" class="nav-icon-btn" title="Ordner umbenennen" aria-label="Ordner umbenennen">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+				</svg>
+			</button>
+			<button type="button" id="project-archive-btn" class="nav-icon-btn" title="Ordner archivieren" aria-label="Ordner archivieren"></button>
+			<button type="button" id="project-add-card-btn" class="nav-icon-btn nav-icon-accent" title="Neue Karte" aria-label="Neue Karte">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M12 5v14M5 12h14"></path>
+				</svg>
+			</button>
+		</div>
+	</header>
 
-	<div class="project-header">
-		<h1 id="project-title" class="view-title">Ordner</h1>
-		<button type="button" id="project-add-card-btn" class="icon-btn" title="Neue Karte" aria-label="Neue Karte">➕</button>
-	</div>
+	<h1 id="project-title" class="large-title">Ordner</h1>
+	<p id="project-archived-badge" class="archived-badge hidden">Archiviert</p>
 
 	<div id="project-direction-toggle" class="segmented-control" role="group" aria-label="Lernrichtung">
-		<button type="button" class="seg-btn active" data-dir="fwd">
-			<span>Begriff → Übersetzung</span>
-			<small>z. B. Deutsch → Englisch</small>
-		</button>
-		<button type="button" class="seg-btn" data-dir="rev">
-			<span>Übersetzung → Begriff</span>
-			<small>z. B. Englisch → Deutsch</small>
-		</button>
+		<button type="button" class="seg-btn active" data-dir="fwd">Begriff → Übersetzung</button>
+		<button type="button" class="seg-btn" data-dir="rev">Übersetzung → Begriff</button>
 	</div>
 
-	<div id="project-chips" class="chips-row"></div>
+	<div id="project-chips" class="stats-bar"></div>
 
 	<div class="action-bar">
-		<button type="button" id="start-exam-btn" class="btn-primary btn-inline">Prüfung starten</button>
-		<button type="button" id="add-subfolder-btn" class="btn-secondary btn-inline">+ Unterordner</button>
-		<button type="button" id="open-io-btn" class="btn-secondary btn-inline">⇅ Import / Export</button>
+		<button type="button" id="start-exam-btn" class="btn-primary">Prüfung starten</button>
+		<button type="button" id="add-subfolder-btn" class="btn-tinted">
+			<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M12 5v14M5 12h14"></path>
+			</svg>
+			<span>Unterordner</span>
+		</button>
+		<button type="button" id="open-io-btn" class="btn-tinted">
+			<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"></path>
+			</svg>
+			<span>Import / Export</span>
+		</button>
 	</div>
 
 	<div id="subfolders-section" class="hidden">
 		<h2 class="section-heading">Unterordner</h2>
-		<div id="subfolder-list" class="list-stack"></div>
+		<div id="subfolder-list" class="inset-group"></div>
 	</div>
 
 	<h2 class="section-heading">Karten in diesem Ordner</h2>
-	<p id="cards-empty-text" class="muted-text hidden">Keine direkten Karten.</p>
-	<div id="project-card-list" class="list-stack"></div>
+	<p id="cards-empty-text" class="muted-text section-note hidden">Keine direkten Karten.</p>
+	<div id="project-card-list" class="inset-group"></div>
 </section>

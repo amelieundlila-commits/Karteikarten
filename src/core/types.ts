@@ -29,6 +29,7 @@ export interface Folder {
 	name: string;
 	parentId: string | null;
 	color?: string;
+	archived?: boolean;
 	updatedAt: number;
 	isDeleted: boolean;
 }

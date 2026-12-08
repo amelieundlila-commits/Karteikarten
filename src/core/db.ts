@@ -333,6 +333,7 @@ interface LegacyFolder {
 	parent?: string | null;
 	parentId?: string | null;
 	color?: string;
+	archived?: boolean;
 	cards?: LegacyCard[];
 }
 
@@ -401,6 +402,7 @@ export async function importBackupJson(
 				name: String(folder.name || "Ordner"),
 				parentId: folder.parentId || null,
 				...(folder.color ? { color: folder.color } : {}),
+				...(folder.archived ? { archived: true } : {}),
 				updatedAt: now,
 				isDeleted: false,
 			});
@@ -440,6 +442,7 @@ export async function importBackupJson(
 				name: String(rawFolder.name || "Ordner"),
 				parentId: rawFolder.parentId || rawFolder.parent || null,
 				...(rawFolder.color ? { color: rawFolder.color } : {}),
+				...(rawFolder.archived ? { archived: true } : {}),
 				updatedAt: now,
 				isDeleted: false,
 			});

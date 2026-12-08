@@ -19,6 +19,7 @@ import {
 	bindDirectionToggleButtons,
 	el,
 	getCardStatusForDirection,
+	icon,
 	mustGetEl,
 	syncDirectionToggleButtons,
 } from "../ui.ts";
@@ -114,9 +115,9 @@ function renderSession(): void {
 		activeUi.classList.add("hidden");
 		summaryUi.classList.remove("hidden");
 		mustGetEl<HTMLElement>("exam-summary-chips").replaceChildren(
-			el("span", { className: "chip green", text: `Richtig ${results.richtig}` }),
-			el("span", { className: "chip yellow", text: `Mittel ${results.mittel}` }),
-			el("span", { className: "chip red", text: `Falsch ${results.falsch}` }),
+			el("span", { className: "stat-pill green", text: `Richtig ${results.richtig}` }),
+			el("span", { className: "stat-pill yellow", text: `Mittel ${results.mittel}` }),
+			el("span", { className: "stat-pill red", text: `Falsch ${results.falsch}` }),
 		);
 		mustGetEl<HTMLButtonElement>("exam-done-undo-btn").classList.toggle(
 			"hidden",
@@ -133,7 +134,7 @@ function renderSession(): void {
 		`Frage ${sessionIndex + 1} von ${sessionCards.length}`;
 
 	const starBtn = mustGetEl<HTMLButtonElement>("exam-star-btn");
-	starBtn.textContent = card.star ? "★" : "☆";
+	starBtn.replaceChildren(icon(card.star ? "starFill" : "star"));
 	starBtn.classList.toggle("on", Boolean(card.star));
 
 	mustGetEl<HTMLElement>("exam-paper-dir").textContent =
@@ -229,7 +230,7 @@ function renderSession(): void {
 		btn.classList.toggle("suggest", suggested);
 		btn.replaceChildren(
 			label,
-			...(suggested ? [el("span", { className: "rec-badge", text: "● KI-Empfehlung" })] : []),
+			...(suggested ? [el("span", { className: "rec-badge", text: "KI" })] : []),
 		);
 	}
 
