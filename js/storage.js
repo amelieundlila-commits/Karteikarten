@@ -61,6 +61,11 @@ function toggleSettings(s) {
     let t = 'auto';
     try { t = localStorage.getItem('karteiTheme') || 'auto'; } catch (e) {}
     document.getElementById('set-theme').value = t;
+    const getLs = (k, fallback = '') => { try { return localStorage.getItem(k) || fallback; } catch (e) { return fallback; } };
+    document.getElementById('set-deepseek-api-key').value = getLs('DEEPSEEK_API_KEY');
+    document.getElementById('set-deepseek-base-url').value = getLs('DEEPSEEK_BASE_URL', 'https://api.deepseek.com');
+    document.getElementById('set-deepseek-model').value = getLs('DEEPSEEK_MODEL');
+    document.getElementById('set-jev-api-key').value = getLs('JEV_API_KEY');
 }
 function saveSettings() {
     const goal = parseInt(document.getElementById('set-goal').value);
@@ -68,6 +73,17 @@ function saveSettings() {
     appData.settings.langFront = document.getElementById('set-lang-front').value;
     appData.settings.langBack = document.getElementById('set-lang-back').value;
     try { localStorage.setItem('karteiTheme', document.getElementById('set-theme').value); } catch (e) {}
+    const setLs = (k, id) => {
+        const val = document.getElementById(id).value.trim();
+        try {
+            if (val) localStorage.setItem(k, val);
+            else localStorage.removeItem(k);
+        } catch (e) {}
+    };
+    setLs('DEEPSEEK_API_KEY', 'set-deepseek-api-key');
+    setLs('DEEPSEEK_BASE_URL', 'set-deepseek-base-url');
+    setLs('DEEPSEEK_MODEL', 'set-deepseek-model');
+    setLs('JEV_API_KEY', 'set-jev-api-key');
     applyTheme();
     toggleSettings(false);
     saveData();

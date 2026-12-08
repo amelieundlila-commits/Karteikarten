@@ -117,6 +117,14 @@
             <option value="light">Hell</option>
             <option value="dark">Dunkel</option>
         </select>
+        <label class="field-label">DEEPSEEK_API_KEY</label>
+        <input type="password" id="set-deepseek-api-key" autocomplete="off" placeholder="sk-...">
+        <label class="field-label">DEEPSEEK_BASE_URL</label>
+        <input type="url" id="set-deepseek-base-url" value="https://api.deepseek.com" placeholder="https://api.deepseek.com">
+        <label class="field-label">DEEPSEEK_MODEL</label>
+        <input type="text" id="set-deepseek-model" placeholder="deepseek-chat">
+        <label class="field-label">JEV_API_KEY</label>
+        <input type="password" id="set-jev-api-key" autocomplete="off" placeholder="JEV API Key">
         <button class="btn-primary" onclick="saveSettings()">Speichern</button>
         <button class="btn-secondary" onclick="toggleSettings(false)">Abbrechen</button>
     </div>
