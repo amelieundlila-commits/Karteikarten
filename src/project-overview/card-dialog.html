@@ -2,42 +2,63 @@
 	<form method="dialog" id="card-form" class="dialog-form">
 		<h2 class="dialog-title" id="card-dialog-title">Neue Karteikarte</h2>
 
-		<div class="dialog-group">
-			<div class="dialog-row dialog-row-field">
-				<label class="field-label" for="card-term-input">Begriff / Frage</label>
-				<textarea rows="1" id="card-term-input" class="field-textarea auto-grow" placeholder="z. B. Baum" required></textarea>
+		<div id="card-standard-fields">
+			<div class="dialog-group">
+				<div class="dialog-row dialog-row-field">
+					<label class="field-label" for="card-term-input">Begriff / Frage</label>
+					<textarea rows="1" id="card-term-input" class="field-textarea auto-grow" placeholder="z. B. Baum" required></textarea>
+				</div>
+				<div class="dialog-row dialog-row-field">
+					<label class="field-label" for="card-def-input">Übersetzung</label>
+					<textarea rows="1" id="card-def-input" class="field-textarea auto-grow" placeholder="Mehrere richtige mit / trennen" required></textarea>
+				</div>
+				<div class="dialog-row dialog-row-field">
+					<label class="field-label" for="card-note-input">Beispielsatz / Notiz (optional)</label>
+					<textarea rows="1" id="card-note-input" class="field-textarea auto-grow" placeholder="Optional"></textarea>
+				</div>
 			</div>
-			<div class="dialog-row dialog-row-field">
-				<label class="field-label" for="card-def-input">Übersetzung</label>
-				<textarea rows="1" id="card-def-input" class="field-textarea auto-grow" placeholder="Mehrere richtige mit / trennen" required></textarea>
+
+			<div id="card-duplicate-warning" class="dup-box hidden"></div>
+
+			<div id="translation-popover" popover="manual" class="translation-popover">
+				<span id="translation-popover-text">Vorschlag</span>
+				<button type="button" id="apply-translation-btn" class="btn-tinted btn-compact">Übernehmen ›</button>
 			</div>
-			<div class="dialog-row dialog-row-field">
-				<label class="field-label" for="card-note-input">Beispielsatz / Notiz (optional)</label>
-				<textarea rows="1" id="card-note-input" class="field-textarea auto-grow" placeholder="Optional"></textarea>
+
+			<label class="btn-tinted file-label">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-9.5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM21 15l-5-5L5 21"></path>
+				</svg>
+				<span>Bild hinzufügen (optional)</span>
+				<input type="file" id="card-img-input" accept="image/*" hidden>
+			</label>
+
+			<div id="card-img-preview" class="img-preview hidden">
+				<img id="card-img-preview-el" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Kartenvorschau">
+				<button type="button" id="card-img-remove-btn" class="btn-link-danger">Bild entfernen</button>
 			</div>
+
+			<div id="card-lenient-box" class="card-lenient-section hidden"></div>
 		</div>
 
-		<div id="card-duplicate-warning" class="dup-box hidden"></div>
-
-		<div id="translation-popover" popover="manual" class="translation-popover">
-			<span id="translation-popover-text">Vorschlag</span>
-			<button type="button" id="apply-translation-btn" class="btn-tinted btn-compact">Übernehmen ›</button>
+		<div id="card-cloze-readonly" class="inset-card cloze-readonly hidden">
+			<div class="field-label">Frage</div>
+			<div id="card-cloze-readonly-term" class="cloze-readonly-value"></div>
+			<div class="field-label">Antwort</div>
+			<div id="card-cloze-readonly-def" class="cloze-readonly-value"></div>
 		</div>
 
-		<label class="btn-tinted file-label">
-			<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-9.5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM21 15l-5-5L5 21"></path>
-			</svg>
-			<span>Bild hinzufügen (optional)</span>
-			<input type="file" id="card-img-input" accept="image/*" hidden>
-		</label>
-
-		<div id="card-img-preview" class="img-preview hidden">
-			<img id="card-img-preview-el" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Kartenvorschau">
-			<button type="button" id="card-img-remove-btn" class="btn-link-danger">Bild entfernen</button>
-		</div>
-
-		<div id="card-lenient-box" class="card-lenient-section hidden"></div>
+		<details id="card-cloze-section" class="card-cloze-section">
+			<summary class="cloze-summary">Lückentext</summary>
+			<div class="cloze-editor">
+				<button type="button" id="card-cloze-ai-btn" class="btn-tinted btn-compact">KI-Vorschlag (DeepSeek)</button>
+				<p id="card-cloze-status" class="muted-text cloze-status hidden"></p>
+				<p class="muted-text cloze-hint">Tippe auf Wörter, um sie als Lücke auszublenden:</p>
+				<div id="card-cloze-tokens" class="cloze-token-list"></div>
+				<label class="field-label" for="card-cloze-distractors">Falsche Ablenker-Wörter (kommagetrennt, für Fach 1–2)</label>
+				<input type="text" id="card-cloze-distractors" class="field-input" placeholder="z. B. Ribosomen, Chloroplasten">
+			</div>
+		</details>
 
 		<div class="dialog-actions">
 			<button type="submit" id="card-next-btn" class="btn-primary">OK &amp; Nächste Karte</button>

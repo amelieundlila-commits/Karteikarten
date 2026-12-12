@@ -1,3 +1,4 @@
+import { hasClozeConfig } from "../core/cloze.ts";
 import { collectBranchFolderIds } from "../core/db.ts";
 import type { Card, CardBox, Folder, StudyDirection } from "../core/types.ts";
 import { el, getCardBoxForDirection, icon, mustGetEl } from "../ui.ts";
@@ -127,7 +128,9 @@ export function renderBoxesOverview(
 		if (!selectedBranchIds.has(id)) expandedFolderIds.delete(id);
 	}
 
-	const activeCards = cards.filter((card) => activeFolderIds.has(card.folderId));
+	const activeCards = cards.filter(
+		(card) => activeFolderIds.has(card.folderId) && (direction !== "cloze" || hasClozeConfig(card)),
+	);
 	const boxCounts: Record<CardBox, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
 	for (const card of activeCards) {
 		boxCounts[getCardBoxForDirection(card, direction)]++;

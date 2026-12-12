@@ -1,3 +1,4 @@
+import { tokenizeClozeText } from "./cloze.ts";
 import type { Card, StudyDirection } from "./types.ts";
 
 interface AiEvalResult {
@@ -177,6 +178,54 @@ export async function explainWithDeepSeek(
 		],
 		{ temperature: 0.4 },
 	);
+}
+
+export async function suggestClozeWithDeepSeek(
+	term: string,
+	def: string,
+): Promise<{ blanks: number[]; distractors: string[] }> {
+	const words = tokenizeClozeText(def).filter((token) => token.isWord);
+	if (words.length === 0) return { blanks: [], distractors: [] };
+
+	const indexedList = words.map((token) => `${token.wordIndex}: ${token.text}`).join(", ");
+	const systemPrompt = [
+		"Du erstellst einen Lückentext für eine Lernkarte.",
+		'Antworte ausschließlich als JSON-Objekt im Format {"blanks":[0],"distractors":["Wort1","Wort2"]}.',
+		"Regeln:",
+		"- blanks: Wähle 1 bis 4 Indizes der wichtigsten Fachbegriffe oder Schlüsselwörter aus der Wortliste.",
+		"- distractors: Gib 2 bis 4 plausible, aber falsche Ablenker-Wörter in derselben Sprache und Wortart an.",
+	].join("\n");
+
+	const raw = await callDeepSeek(
+		[
+			{ role: "system", content: systemPrompt },
+			{
+				role: "user",
+				content: `Frage: ${term.trim() || "(keine)"}\nAntwort: ${def.trim()}\nWortliste: ${indexedList}`,
+			},
+		],
+		{ temperature: 0.3, response_format: { type: "json_object" } },
+	);
+
+	const cleaned = raw
+		.replace(/^```json\s*/i, "")
+		.replace(/```$/i, "")
+		.trim();
+	const parsed = JSON.parse(cleaned) as { blanks?: unknown; distractors?: unknown };
+	const validIndices = new Set(words.map((token) => token.wordIndex));
+	const blanks = Array.isArray(parsed.blanks)
+		? [
+				...new Set(
+					parsed.blanks.filter(
+						(idx): idx is number => typeof idx === "number" && validIndices.has(idx),
+					),
+				),
+			].sort((a, b) => a - b)
+		: [];
+	const distractors = Array.isArray(parsed.distractors)
+		? [...new Set(parsed.distractors.map((item) => String(item).trim()).filter(Boolean))]
+		: [];
+	return { blanks, distractors };
 }
 
 export function speakText(text: string, lang: string): void {

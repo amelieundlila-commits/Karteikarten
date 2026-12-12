@@ -417,4 +417,115 @@ test.describe("Kartei App E2E", () => {
 		await expect(page.locator('[data-box-count="1"]')).toHaveText("3");
 		await expect(page.locator('[data-box-count="2"]')).toHaveText("0");
 	});
+
+	test("supports Lückentext MVP: card token selection with distractors, Bausteine in Fach 1-2, and text inputs in Fach 3-4", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 430, height: 932 });
+		await page.goto("/");
+
+		// Create folder & card with Cloze blanks and distractors
+		await page.click("#new-root-folder-btn");
+		await page.fill("#folder-name-input", "Biologie");
+		await page.click("#folder-save-btn");
+		await page.locator(".row-open-btn", { hasText: "Biologie" }).click();
+
+		await page.click("#project-add-card-btn");
+		await page.fill("#card-term-input", "Kraftwerk der Zelle");
+		await page.fill("#card-def-input", "Mitochondrien produzieren ATP");
+		await page.locator("#card-cloze-section summary").click();
+		await page.locator("#card-cloze-tokens .cloze-token-btn", { hasText: "Mitochondrien" }).click();
+		await page.locator("#card-cloze-tokens .cloze-token-btn", { hasText: "ATP" }).click();
+		await page.fill("#card-cloze-distractors", "Ribosomen, Chloroplasten");
+		await page.click("#card-done-btn");
+
+		await expect(page.locator("#project-card-list .cloze-badge")).toHaveText("Lückentext");
+		await page.click("#project-back-btn");
+
+		// Switch Main Menu direction to Lückentext and check viewport fit
+		await page.locator('#main-direction-toggle [data-dir="cloze"]').click();
+		await page.locator('#main-tab-toggle [data-tab="boxes"]').click();
+		await expect(page.locator('[data-box-count="1"]')).toHaveText("1");
+		await page.locator("#boxes-folder-list .filter-option", { hasText: "Biologie" }).click();
+
+		// Fach 1: Question -> Umdrehen -> Bausteine + distractors -> Auflösen -> Richtig -> Fach 2
+		await page.click("#boxes-start-exam-btn");
+		await page.click("#exam-start-btn");
+		await expect(page.locator("#exam-question-text")).toHaveText("Kraftwerk der Zelle");
+		await expect(page.locator("#exam-cloze-wrap")).toBeHidden();
+		await expect(page.locator("#exam-input-wrap")).toBeHidden();
+
+		await page.click("#exam-flip-btn");
+		await expect(page.locator("#exam-cloze-wrap")).toBeVisible();
+		await expect(page.locator("#exam-cloze-bank")).toBeVisible();
+		await expect(page.locator("#exam-cloze-bank")).toContainText("Ribosomen");
+		await expect(page.locator("#exam-cloze-bank")).toContainText("Chloroplasten");
+		await expect(page.locator("#exam-cloze-sentence .cloze-slot")).toHaveCount(2);
+
+		await page.locator("#exam-cloze-bank .cloze-chip", { hasText: "Mitochondrien" }).click();
+		await page.locator("#exam-cloze-bank .cloze-chip", { hasText: "ATP" }).click();
+		await page.click("#exam-flip-btn");
+		await expect(page.locator("#exam-cloze-sentence .cloze-result.ok")).toHaveCount(2);
+		await page.click("#rate-richtig-btn");
+		await page.click("#exam-done-back-btn");
+
+		// Now in Fach 2 (still Bausteine) -> Richtig -> Fach 3
+		await expect(page.locator('[data-box-count="2"]')).toHaveText("1");
+		await page.locator('.box-card[data-box="2"]').click();
+		await page.click("#boxes-start-exam-btn");
+		await page.click("#exam-start-btn");
+		await page.click("#exam-flip-btn");
+		await expect(page.locator("#exam-cloze-bank")).toBeVisible();
+		await page.locator("#exam-cloze-bank .cloze-chip", { hasText: "Mitochondrien" }).click();
+		await page.locator("#exam-cloze-bank .cloze-chip", { hasText: "ATP" }).click();
+		await page.click("#exam-flip-btn");
+		await page.click("#rate-richtig-btn");
+		await page.click("#exam-done-back-btn");
+
+		// Now in Fach 3 -> self-type inputs (no Bausteine bank)
+		await expect(page.locator('[data-box-count="3"]')).toHaveText("1");
+		await page.locator('.box-card[data-box="3"]').click();
+		await page.click("#boxes-start-exam-btn");
+		await page.click("#exam-start-btn");
+		await page.click("#exam-flip-btn");
+		await expect(page.locator("#exam-cloze-bank")).toBeHidden();
+		const clozeInputs = page.locator("#exam-cloze-sentence .cloze-input");
+		await expect(clozeInputs).toHaveCount(2);
+		await clozeInputs.nth(0).fill("Mitochondrien");
+		await clozeInputs.nth(1).fill("ATP");
+		await page.click("#exam-flip-btn");
+		await expect(page.locator("#exam-cloze-sentence .cloze-result.ok")).toHaveCount(2);
+		await page.click("#exam-pause-btn");
+
+		// In Lückentext mode, editing an existing card only edits Lückentext (Frage/Antwort read-only)
+		await page.locator('#main-tab-toggle [data-tab="folders"]').click();
+		await page.locator(".row-open-btn", { hasText: "Biologie" }).click();
+		await page.getByRole("button", { name: "Karte bearbeiten" }).first().click();
+		await expect(page.locator("#card-dialog-title")).toHaveText("Lückentext bearbeiten");
+		await expect(page.locator("#card-standard-fields")).toBeHidden();
+		await expect(page.locator("#card-cloze-readonly")).toBeVisible();
+		await expect(page.locator("#card-cloze-readonly-term")).toHaveText("Kraftwerk der Zelle");
+		await expect(page.locator("#card-cloze-readonly-def")).toHaveText("Mitochondrien produzieren ATP");
+		await expect(page.locator("#card-cloze-section")).toHaveJSProperty("open", true);
+		await page.fill("#card-cloze-distractors", "Golgi, Lysosomen");
+		await page.click("#card-next-btn");
+		await expect(page.locator("#card-dialog")).toHaveJSProperty("open", false);
+
+		// Verify cloze config & Fach 3 persisted in IndexedDB across reload and marked sync dirty
+		await page.reload();
+		await expect(page.locator("#sync-btn")).toHaveAttribute("data-state", "dirty");
+		await page.locator('#main-direction-toggle [data-dir="cloze"]').click();
+		await page.locator('#main-tab-toggle [data-tab="boxes"]').click();
+		await expect(page.locator('[data-box-count="3"]')).toHaveText("1");
+
+		// Switching back to fwd mode allows editing Frage/Antwort again
+		await page.locator('#main-tab-toggle [data-tab="folders"]').click();
+		await page.locator('#main-direction-toggle [data-dir="fwd"]').click();
+		await page.locator(".row-open-btn", { hasText: "Biologie" }).click();
+		await page.getByRole("button", { name: "Karte bearbeiten" }).first().click();
+		await expect(page.locator("#card-dialog-title")).toHaveText("Karte bearbeiten");
+		await expect(page.locator("#card-standard-fields")).toBeVisible();
+		await expect(page.locator("#card-cloze-readonly")).toBeHidden();
+		await page.click("#card-cancel-btn");
+	});
 });

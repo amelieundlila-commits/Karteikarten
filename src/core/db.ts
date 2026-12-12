@@ -416,6 +416,16 @@ export async function importBackupJson(
 		for (const card of v2.cards) {
 			const box = normalizeBox(card.box);
 			const boxRev = normalizeBox(card.boxRev);
+			const boxCloze = normalizeBox(card.boxCloze);
+			const statusCloze = card.statusCloze ? normalizeStatus(card.statusCloze) : undefined;
+			const clozeBlanks = Array.isArray(card.clozeBlanks)
+				? card.clozeBlanks.filter(
+						(idx): idx is number => typeof idx === "number" && Number.isInteger(idx) && idx >= 0,
+					)
+				: [];
+			const clozeDistractors = Array.isArray(card.clozeDistractors)
+				? card.clozeDistractors.map((item) => String(item).trim()).filter(Boolean)
+				: [];
 			cardsToImport.push({
 				id: card.id || createId("card"),
 				folderId: card.folderId,
@@ -425,8 +435,12 @@ export async function importBackupJson(
 				...(card.imgWebp ? { imgWebp: card.imgWebp } : {}),
 				status: normalizeStatus(card.status),
 				statusRev: normalizeStatus(card.statusRev),
+				...(statusCloze ? { statusCloze } : {}),
 				...(box ? { box } : {}),
 				...(boxRev ? { boxRev } : {}),
+				...(boxCloze ? { boxCloze } : {}),
+				...(clozeBlanks.length > 0 ? { clozeBlanks } : {}),
+				...(clozeDistractors.length > 0 ? { clozeDistractors } : {}),
 				...(card.star ? { star: true } : {}),
 				...(Array.isArray(card.lenient) && card.lenient.length > 0
 					? { lenient: [...card.lenient] }
