@@ -29,6 +29,7 @@ Keep dialogs inside their parent screen folder.
 - **No inline comments:** File and function names should be self-explanatory. Only if extra context is genuinely needed, place a single Python-style file annotation (`/** ... */`) on line 1 of the file — `manifest.json` extracts it automatically.
 - Forbidden: `window.*` globals, inline HTML handlers (`onclick`, `oninput`, etc.), `innerHTML`, Firestore `onSnapshot`.
 - Firebase imports are allowed **only** in `src/core/sync.ts`.
+- **Firestore rules sync:** Whenever fields are added to `Card` or `Folder` in `src/core/types.ts`, always update `configs/firestore.rules` (`hasOnlyAllowedFields` and field validators) and deploy the updated rules via `firebase deploy --only firestore:rules` (from `configs/`), otherwise Firestore rejects manual sync writes.
 - API keys (`DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL`, `JEV_API_KEY`) stay in `localStorage` only and are never synced.
 
 ## Verification

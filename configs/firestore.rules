@@ -32,6 +32,12 @@ service cloud.firestore {
     //      - imgWebp: string (optional, 0..900000 chars)
     //      - status: string (required, 'offen' | 'richtig' | 'mittel' | 'falsch')
     //      - statusRev: string (required, 'offen' | 'richtig' | 'mittel' | 'falsch')
+    //      - statusCloze: string (optional, 'offen' | 'richtig' | 'mittel' | 'falsch')
+    //      - box: int (optional, 1..4)
+    //      - boxRev: int (optional, 1..4)
+    //      - boxCloze: int (optional, 1..4)
+    //      - clozeBlanks: list<int> (optional, max 30 items, each 0..10000)
+    //      - clozeDistractors: list<string> (optional, max 30 items, each 0..500 chars)
     //      - star: bool (optional)
     //      - lenient: list<string> (optional, max 30 items, each 0..500 chars)
     //      - lenientRev: list<string> (optional, max 30 items, each 0..500 chars)
@@ -120,6 +126,39 @@ service cloud.firestore {
       return status is string && status in ['offen', 'richtig', 'mittel', 'falsch'];
     }
 
+    // Validate an optional card study status enum in a map.
+    function isValidOptionalCardStatus(data, field) {
+      return !(field in data) || isValidCardStatus(data[field]);
+    }
+
+    // Validate an optional box level (1..4) in a map.
+    function isValidOptionalCardBox(data, field) {
+      return !(field in data) || (data[field] is int && data[field] >= 1 && data[field] <= 4);
+    }
+
+    // Validate up to 5 list items starting at offset are non-negative ints (0..10000).
+    function isValidIntSlice5(items, offset) {
+      return (items.size() <= offset || (items[offset] is int && items[offset] >= 0 && items[offset] <= 10000)) &&
+        (items.size() <= offset + 1 || (items[offset + 1] is int && items[offset + 1] >= 0 && items[offset + 1] <= 10000)) &&
+        (items.size() <= offset + 2 || (items[offset + 2] is int && items[offset + 2] >= 0 && items[offset + 2] <= 10000)) &&
+        (items.size() <= offset + 3 || (items[offset + 3] is int && items[offset + 3] >= 0 && items[offset + 3] <= 10000)) &&
+        (items.size() <= offset + 4 || (items[offset + 4] is int && items[offset + 4] >= 0 && items[offset + 4] <= 10000));
+    }
+
+    // Validate an optional integer list (max 30 entries, each 0..10000).
+    function isValidOptionalIntList(data, field) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= 30 &&
+        isValidIntSlice5(data[field], 0) &&
+        isValidIntSlice5(data[field], 5) &&
+        isValidIntSlice5(data[field], 10) &&
+        isValidIntSlice5(data[field], 15) &&
+        isValidIntSlice5(data[field], 20) &&
+        isValidIntSlice5(data[field], 25)
+      );
+    }
+
     // Validate up to 5 list items starting at offset are strings within maxLen.
     function isValidStringSlice5(items, offset, maxLen) {
       return (items.size() <= offset || isValidString(items[offset], 0, maxLen)) &&
@@ -166,7 +205,10 @@ service cloud.firestore {
         hasRequiredFields(data, ['id', 'folderId', 'term', 'def', 'status', 'statusRev', 'updatedAt', 'isDeleted']) &&
         hasOnlyAllowedFields(data, [
           'id', 'folderId', 'term', 'def', 'note', 'imgWebp',
-          'status', 'statusRev', 'star', 'lenient', 'lenientRev',
+          'status', 'statusRev', 'statusCloze',
+          'box', 'boxRev', 'boxCloze',
+          'clozeBlanks', 'clozeDistractors',
+          'star', 'lenient', 'lenientRev',
           'updatedAt', 'isDeleted'
         ]) &&
         isValidString(data.id, 1, 128) &&
@@ -178,6 +220,12 @@ service cloud.firestore {
         isValidOptionalString(data, 'imgWebp', 0, 900000) &&
         isValidCardStatus(data.status) &&
         isValidCardStatus(data.statusRev) &&
+        isValidOptionalCardStatus(data, 'statusCloze') &&
+        isValidOptionalCardBox(data, 'box') &&
+        isValidOptionalCardBox(data, 'boxRev') &&
+        isValidOptionalCardBox(data, 'boxCloze') &&
+        isValidOptionalIntList(data, 'clozeBlanks') &&
+        isValidOptionalStringList(data, 'clozeDistractors') &&
         isValidOptionalBool(data, 'star') &&
         isValidOptionalStringList(data, 'lenient') &&
         isValidOptionalStringList(data, 'lenientRev') &&
