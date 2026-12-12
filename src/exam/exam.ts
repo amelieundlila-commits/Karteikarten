@@ -4,10 +4,8 @@ import {
 	getCardLenientRules,
 	getCardPrompt,
 	getCardTarget,
-	normalizeAnswer,
 	speakText,
 } from "../core/ai.ts";
-import { buildClozeWordBank, hasClozeConfig, tokenizeClozeText } from "../core/cloze.ts";
 import {
 	collectBranchFolderIds,
 	getAllCards,
@@ -42,7 +40,6 @@ interface ExamDeps {
 
 type ExamFilter = "all" | "mittel_falsch" | "falsch" | "offen" | "star";
 type RatingChoice = "richtig" | "mittel" | "falsch";
-type ClozePhase = "prompt" | "fill" | "revealed";
 
 interface HistoryEntry {
 	card: Card;
@@ -50,9 +47,6 @@ interface HistoryEntry {
 	prevStatusRev: CardStatus;
 	prevBox?: CardBox;
 	prevBoxRev?: CardBox;
-	prevClozeBox?: CardBox;
-	prevClozeStatus?: CardStatus;
-	isCloze?: boolean;
 	chosen: RatingChoice;
 }
 
@@ -70,11 +64,6 @@ let sessionCards: Card[] = [];
 let sessionIndex = 0;
 let isFlipped = false;
 let userAnswer = "";
-let clozePhase: ClozePhase = "prompt";
-let clozeInputs: string[] = [];
-let clozeBank: string[] = [];
-let clozeUsedBankIndices: Array<number | null> = [];
-let clozeFallbackPool: string[] = [];
 let history: HistoryEntry[] = [];
 let results: Record<RatingChoice, number> = { richtig: 0, mittel: 0, falsch: 0 };
 
@@ -127,16 +116,6 @@ function resetCardAiState(): void {
 	lenientSavedMsg = "";
 }
 
-function initClozeForCard(card: Card): void {
-	const blanks = card.clozeBlanks ?? [];
-	clozeInputs = Array.from({ length: blanks.length }, () => "");
-	clozeUsedBankIndices = Array.from({ length: blanks.length }, () => null);
-	clozeBank =
-		blanks.length > 0
-			? buildClozeWordBank(card.def, blanks, card.clozeDistractors ?? [], clozeFallbackPool)
-			: [];
-}
-
 function updateRatingButtons(
 	enabled: boolean,
 	suggestedChoice: RatingChoice | null,
@@ -156,135 +135,6 @@ function updateRatingButtons(
 			label,
 			...(suggested && showAiBadge ? [el("span", { className: "rec-badge", text: "KI" })] : []),
 		);
-	}
-}
-
-function renderClozeSession(card: Card): void {
-	const box = getCardBoxForDirection(card, "cloze");
-	mustGetEl<HTMLElement>("exam-paper-dir").textContent =
-		clozePhase === "prompt"
-			? "Frage · Lückentext"
-			: box <= 2
-				? `Frage · Lückentext (Fach ${box} · Bausteine)`
-				: `Frage · Lückentext (Fach ${box} · Eingabe)`;
-
-	mustGetEl<HTMLElement>("exam-input-wrap").classList.add("hidden");
-	mustGetEl<HTMLElement>("exam-compare-wrap").classList.add("hidden");
-	mustGetEl<HTMLElement>("exam-jev-error-box").classList.add("hidden");
-	mustGetEl<HTMLElement>("exam-explain-box").classList.add("hidden");
-	mustGetEl<HTMLElement>("exam-subactions").classList.add("hidden");
-
-	const clozeWrap = mustGetEl<HTMLElement>("exam-cloze-wrap");
-	const sentenceEl = mustGetEl<HTMLElement>("exam-cloze-sentence");
-	const bankEl = mustGetEl<HTMLElement>("exam-cloze-bank");
-	const flipBtn = mustGetEl<HTMLButtonElement>("exam-flip-btn");
-
-	if (clozePhase === "prompt") {
-		clozeWrap.classList.add("hidden");
-		bankEl.classList.add("hidden");
-		sentenceEl.replaceChildren();
-		bankEl.replaceChildren();
-		flipBtn.textContent = "Umdrehen";
-		updateRatingButtons(false, null, false);
-		return;
-	}
-
-	clozeWrap.classList.remove("hidden");
-	const blankSet = new Set(card.clozeBlanks ?? []);
-	const tokens = tokenizeClozeText(card.def);
-	const nodes: Array<HTMLElement | string> = [];
-	let blankIdx = 0;
-	let totalBlanks = 0;
-	let correctCount = 0;
-
-	for (const token of tokens) {
-		if (!token.isWord || !blankSet.has(token.wordIndex)) {
-			nodes.push(token.text);
-			continue;
-		}
-		const slotIndex = blankIdx++;
-		if (clozePhase === "fill") {
-			if (box <= 2) {
-				const placed = clozeInputs[slotIndex] ?? "";
-				const slotBtn = el("button", {
-					type: "button",
-					className: placed ? "cloze-slot filled" : "cloze-slot",
-					text: placed || "____",
-				});
-				slotBtn.addEventListener("click", () => {
-					if (!clozeInputs[slotIndex]) return;
-					clozeInputs[slotIndex] = "";
-					clozeUsedBankIndices[slotIndex] = null;
-					renderSession();
-				});
-				nodes.push(slotBtn);
-			} else {
-				const inputEl = document.createElement("input");
-				inputEl.type = "text";
-				inputEl.className = "cloze-input";
-				inputEl.value = clozeInputs[slotIndex] ?? "";
-				inputEl.autocomplete = "off";
-				inputEl.setAttribute("aria-label", `Lücke ${slotIndex + 1}`);
-				inputEl.addEventListener("input", () => {
-					clozeInputs[slotIndex] = inputEl.value;
-				});
-				inputEl.addEventListener("keydown", (event) => {
-					if (event.key === "Enter") flipCard();
-				});
-				nodes.push(inputEl);
-			}
-		} else {
-			totalBlanks++;
-			const userVal = (clozeInputs[slotIndex] ?? "").trim();
-			const isOk = normalizeAnswer(userVal) === normalizeAnswer(token.text);
-			if (isOk) correctCount++;
-			nodes.push(
-				el("span", {
-					className: isOk ? "cloze-result ok" : "cloze-result nok",
-					text: isOk ? token.text : `${userVal || "–"} → ${token.text}`,
-				}),
-			);
-		}
-	}
-	sentenceEl.replaceChildren(...nodes);
-
-	if (clozePhase === "fill" && box <= 2) {
-		bankEl.classList.remove("hidden");
-		const usedSet = new Set(clozeUsedBankIndices.filter((idx): idx is number => idx !== null));
-		const chips = clozeBank.map((word, bankIdx) => {
-			const chipBtn = el("button", {
-				type: "button",
-				className: "cloze-chip",
-				text: word,
-			});
-			chipBtn.disabled = usedSet.has(bankIdx);
-			chipBtn.addEventListener("click", () => {
-				const emptySlot = clozeInputs.findIndex((val) => !val);
-				if (emptySlot === -1) return;
-				clozeInputs[emptySlot] = word;
-				clozeUsedBankIndices[emptySlot] = bankIdx;
-				renderSession();
-			});
-			return chipBtn;
-		});
-		bankEl.replaceChildren(...chips);
-	} else {
-		bankEl.classList.add("hidden");
-		bankEl.replaceChildren();
-	}
-
-	if (clozePhase === "fill") {
-		flipBtn.textContent = "Auflösen";
-		updateRatingButtons(false, null, false);
-	} else {
-		flipBtn.textContent = "Zurück zum Lückentext";
-		const rec: RatingChoice =
-			totalBlanks > 0 && correctCount === totalBlanks
-				? "richtig"
-				: correctCount > 0
-					? "mittel"
-					: "falsch";
-		updateRatingButtons(true, rec, false);
 	}
 }
 
@@ -323,12 +173,6 @@ function renderSession(): void {
 	mustGetEl<HTMLElement>("exam-question-text").textContent = getCardPrompt(card, direction);
 	mustGetEl<HTMLButtonElement>("exam-undo-btn").classList.toggle("hidden", history.length === 0);
 
-	if (direction === "cloze") {
-		renderClozeSession(card);
-		return;
-	}
-
-	mustGetEl<HTMLElement>("exam-cloze-wrap").classList.add("hidden");
 	mustGetEl<HTMLElement>("exam-paper-dir").textContent =
 		direction === "rev" ? "Frage · Übersetzung → Begriff" : "Frage · Begriff → Übersetzung";
 
@@ -467,20 +311,6 @@ async function triggerAiEvaluation(): Promise<void> {
 }
 
 function flipCard(): void {
-	if (deps.getSettings().direction === "cloze") {
-		const card = sessionCards[sessionIndex];
-		if (!card) return;
-		if (clozePhase === "prompt") {
-			initClozeForCard(card);
-			clozePhase = "fill";
-		} else if (clozePhase === "fill") {
-			clozePhase = "revealed";
-		} else {
-			clozePhase = "fill";
-		}
-		renderSession();
-		return;
-	}
 	if (!isFlipped) {
 		userAnswer = mustGetEl<HTMLInputElement>("exam-answer-input").value;
 	}
@@ -492,34 +322,8 @@ function flipCard(): void {
 
 async function rateCurrentCard(choice: RatingChoice): Promise<void> {
 	const card = sessionCards[sessionIndex];
+	if (!card || !isFlipped) return;
 	const direction = deps.getSettings().direction;
-	const isCloze = direction === "cloze";
-	if (!card || (isCloze ? clozePhase !== "revealed" : !isFlipped)) return;
-
-	if (isCloze) {
-		history.push({
-			card,
-			prevStatus: card.status,
-			prevStatusRev: card.statusRev,
-			prevClozeBox: card.boxCloze,
-			prevClozeStatus: card.statusCloze,
-			isCloze: true,
-			chosen: choice,
-		});
-		const nextBox = computeNextBox(getCardBoxForDirection(card, "cloze"), choice);
-		sessionCards[sessionIndex] = await saveCard({
-			...card,
-			statusCloze: choice,
-			boxCloze: nextBox,
-		});
-		await deps.onDataMutated();
-		results[choice]++;
-		sessionIndex++;
-		clozePhase = "prompt";
-		if (sessionCards[sessionIndex]) initClozeForCard(sessionCards[sessionIndex]);
-		renderSession();
-		return;
-	}
 
 	history.push({
 		card,
@@ -551,20 +355,6 @@ async function undoLastRating(): Promise<void> {
 	if (!last) return;
 	results[last.chosen] = Math.max(0, results[last.chosen] - 1);
 	sessionIndex = Math.max(0, sessionIndex - 1);
-
-	if (last.isCloze) {
-		const restored = await saveCard({
-			...last.card,
-			statusCloze: last.prevClozeStatus,
-			boxCloze: last.prevClozeBox,
-		});
-		await deps.onDataMutated();
-		sessionCards[sessionIndex] = restored;
-		clozePhase = "prompt";
-		initClozeForCard(restored);
-		renderSession();
-		return;
-	}
 
 	const restored = await saveCard({
 		...last.card,
@@ -601,9 +391,7 @@ export async function renderExamSetup(source: ExamSource): Promise<void> {
 		filterSection.classList.remove("hidden");
 
 		const branch = collectBranchCards(source.folderId, folders, cards);
-		const candidates =
-			settings.direction === "cloze" ? branch.filter((card) => hasClozeConfig(card)) : branch;
-		availableCards = filterCards(candidates, selectedFilter);
+		availableCards = filterCards(branch, selectedFilter);
 
 		for (const optionBtn of mustGetEl<HTMLElement>(
 			"exam-filter-grid",
@@ -611,7 +399,7 @@ export async function renderExamSetup(source: ExamSource): Promise<void> {
 			const filterKey = optionBtn.dataset.filter as ExamFilter;
 			optionBtn.classList.toggle("active", filterKey === selectedFilter);
 			const badge = optionBtn.querySelector<HTMLElement>("[data-filter-count]");
-			if (badge) badge.textContent = String(filterCards(candidates, filterKey).length);
+			if (badge) badge.textContent = String(filterCards(branch, filterKey).length);
 		}
 	} else {
 		backBtn.textContent = "‹ Fachübersicht";
@@ -624,7 +412,6 @@ export async function renderExamSetup(source: ExamSource): Promise<void> {
 		availableCards = cards.filter(
 			(card) =>
 				selectedIds.has(card.folderId) &&
-				(settings.direction !== "cloze" || hasClozeConfig(card)) &&
 				getCardBoxForDirection(card, settings.direction) === source.box,
 		);
 	}
@@ -717,13 +504,6 @@ export function initExam(nextDeps: ExamDeps): void {
 		sessionIndex = 0;
 		isFlipped = false;
 		userAnswer = "";
-		clozePhase = "prompt";
-		clozeFallbackPool = availableCards.flatMap((item) =>
-			tokenizeClozeText(item.def)
-				.filter((token) => token.isWord)
-				.map((token) => token.text),
-		);
-		if (sessionCards[0]) initClozeForCard(sessionCards[0]);
 		history = [];
 		results = { richtig: 0, mittel: 0, falsch: 0 };
 		resetCardAiState();
@@ -739,9 +519,7 @@ export function initExam(nextDeps: ExamDeps): void {
 	mustGetEl<HTMLButtonElement>("exam-star-btn").addEventListener("click", () => {
 		const card = sessionCards[sessionIndex];
 		if (!card) return;
-		if (deps.getSettings().direction !== "cloze" && !isFlipped) {
-			userAnswer = mustGetEl<HTMLInputElement>("exam-answer-input").value;
-		}
+		if (!isFlipped) userAnswer = mustGetEl<HTMLInputElement>("exam-answer-input").value;
 		void (async () => {
 			sessionCards[sessionIndex] = await saveCard({ ...card, star: !card.star });
 			await deps.onDataMutated();
@@ -848,9 +626,7 @@ export function initExam(nextDeps: ExamDeps): void {
 	});
 
 	document.addEventListener("keydown", (event) => {
-		const canRate =
-			deps.getSettings().direction === "cloze" ? clozePhase === "revealed" : isFlipped;
-		if (!isExamSessionActive() || !canRate) return;
+		if (!isExamSessionActive() || !isFlipped) return;
 		const tag = document.activeElement?.tagName ?? "";
 		if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 		if (event.key === "1") void rateCurrentCard("richtig");

@@ -50,9 +50,7 @@ service cloud.firestore {
           d.keys().hasAll(['id', 'folderId', 'term', 'def', 'status', 'statusRev', 'updatedAt', 'isDeleted']) &&
           d.keys().hasOnly([
             'id', 'folderId', 'term', 'def', 'note', 'imgWebp',
-            'status', 'statusRev', 'statusCloze',
-            'box', 'boxRev', 'boxCloze',
-            'clozeBlanks', 'clozeDistractors',
+            'status', 'statusRev', 'box', 'boxRev',
             'star', 'lenient', 'lenientRev',
             'updatedAt', 'isDeleted'
           ]) &&
@@ -64,12 +62,8 @@ service cloud.firestore {
           (!('imgWebp' in d) || (d.imgWebp is string && d.imgWebp.size() <= 900000)) &&
           validStatus(d.status) &&
           validStatus(d.statusRev) &&
-          (!('statusCloze' in d) || validStatus(d.statusCloze)) &&
           validBox(d, 'box') &&
           validBox(d, 'boxRev') &&
-          validBox(d, 'boxCloze') &&
-          validList(d, 'clozeBlanks') &&
-          validList(d, 'clozeDistractors') &&
           (!('star' in d) || d.star is bool) &&
           validList(d, 'lenient') &&
           validList(d, 'lenientRev') &&
