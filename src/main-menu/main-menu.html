@@ -14,7 +14,7 @@
 					<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
 				</svg>
 			</button>
-			<button type="button" id="new-root-folder-btn" class="nav-icon-btn nav-icon-accent" title="Neuer Ordner" aria-label="Neuer Ordner">
+			<button type="button" id="new-root-folder-btn" class="nav-icon-btn nav-icon-accent" title="Neuer Hauptordner" aria-label="Neuer Hauptordner">
 				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
 					<path d="M12 5v14M5 12h14"></path>
 				</svg>
@@ -24,40 +24,79 @@
 
 	<h1 class="large-title">Kartei</h1>
 
+	<div id="main-tab-toggle" class="segmented-control" role="group" aria-label="Ansicht">
+		<button type="button" class="seg-btn active" data-tab="folders">Ordner</button>
+		<button type="button" class="seg-btn" data-tab="boxes">Fächer</button>
+	</div>
+
 	<div id="main-direction-toggle" class="segmented-control" role="group" aria-label="Lernrichtung">
 		<button type="button" class="seg-btn active" data-dir="fwd">Begriff → Übersetzung</button>
 		<button type="button" class="seg-btn" data-dir="rev">Übersetzung → Begriff</button>
 	</div>
 
-	<div id="main-search-wrap" class="search-wrap">
-		<svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true">
-			<path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.35-4.35"></path>
-		</svg>
-		<input type="search" id="main-search-input" class="search-input" placeholder="Suchen" aria-label="Vokabel suchen">
+	<div id="main-folders-panel">
+		<div id="main-search-wrap" class="search-wrap">
+			<svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.35-4.35"></path>
+			</svg>
+			<input type="search" id="main-search-input" class="search-input" placeholder="Suchen" aria-label="Vokabel suchen">
+		</div>
+
+		<div id="main-empty-banner" class="inset-card empty-banner hidden">
+			Noch keine Hauptordner. Tippe oben auf + oder lade eine Sicherung.
+		</div>
+
+		<div id="main-search-results" class="search-results hidden"></div>
+		<div id="main-folder-list" class="inset-group"></div>
+
+		<details id="main-archive-section" class="archive-section hidden">
+			<summary class="archive-summary">
+				<span class="archive-summary-left">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"></path>
+					</svg>
+					<span>Archiv</span>
+				</span>
+				<span class="archive-summary-right">
+					<span id="main-archive-count" class="count-badge">0</span>
+					<svg class="icon archive-chevron" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m9 6 6 6-6 6"></path>
+					</svg>
+				</span>
+			</summary>
+			<div id="main-archive-list" class="inset-group"></div>
+		</details>
 	</div>
 
-	<div id="main-empty-banner" class="inset-card empty-banner hidden">
-		Noch keine Ordner. Tippe oben auf + oder lade eine Sicherung.
+	<div id="main-boxes-panel" class="hidden">
+		<h2 class="section-heading">Fachübersicht</h2>
+		<div id="boxes-level-grid" class="box-grid" role="group" aria-label="Fächer">
+			<button type="button" class="box-card active" data-box="1">
+				<span class="box-card-title">Fach 1</span>
+				<span class="count-badge" data-box-count="1">0</span>
+			</button>
+			<button type="button" class="box-card" data-box="2">
+				<span class="box-card-title">Fach 2</span>
+				<span class="count-badge" data-box-count="2">0</span>
+			</button>
+			<button type="button" class="box-card" data-box="3">
+				<span class="box-card-title">Fach 3</span>
+				<span class="count-badge" data-box-count="3">0</span>
+			</button>
+			<button type="button" class="box-card" data-box="4">
+				<span class="box-card-title">Fach 4</span>
+				<span class="count-badge" data-box-count="4">0</span>
+			</button>
+		</div>
+
+		<h2 class="section-heading">Hauptordner auswählen</h2>
+		<p id="boxes-empty-text" class="muted-text section-note hidden">Noch keine Ordner vorhanden.</p>
+		<div id="boxes-folder-list" class="inset-group filter-list"></div>
+		<div id="boxes-subfolder-section" class="hidden">
+			<h2 class="section-heading">Unterordner auswählen</h2>
+			<div id="boxes-subfolder-tree" class="inset-group box-tree"></div>
+		</div>
+		<p id="boxes-selection-summary" class="muted-text section-note boxes-summary"></p>
+		<button type="button" id="boxes-start-exam-btn" class="btn-primary start-btn" disabled>Prüfung starten</button>
 	</div>
-
-	<div id="main-search-results" class="search-results hidden"></div>
-	<div id="main-folder-list" class="inset-group"></div>
-
-	<details id="main-archive-section" class="archive-section hidden">
-		<summary class="archive-summary">
-			<span class="archive-summary-left">
-				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-					<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"></path>
-				</svg>
-				<span>Archiv</span>
-			</span>
-			<span class="archive-summary-right">
-				<span id="main-archive-count" class="count-badge">0</span>
-				<svg class="icon archive-chevron" viewBox="0 0 24 24" aria-hidden="true">
-					<path d="m9 6 6 6-6 6"></path>
-				</svg>
-			</span>
-		</summary>
-		<div id="main-archive-list" class="inset-group"></div>
-	</details>
 </section>

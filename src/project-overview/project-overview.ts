@@ -11,18 +11,10 @@ import {
 	softDeleteFolderTree,
 } from "../core/db.ts";
 import type { Card, Folder, LocalSettings, StudyDirection } from "../core/types.ts";
-import {
-	bindDirectionToggleButtons,
-	el,
-	getCardStatusForDirection,
-	icon,
-	mustGetEl,
-	syncDirectionToggleButtons,
-} from "../ui.ts";
+import { el, getCardStatusForDirection, icon, mustGetEl } from "../ui.ts";
 
 interface ProjectOverviewDeps {
 	getSettings: () => LocalSettings;
-	onUpdateSettings: (next: LocalSettings) => Promise<void>;
 	onBackToMainMenu: () => Promise<void>;
 	onOpenFolder: (folderId: string) => Promise<void>;
 	onOpenSubfolderDialog: (parentId: string) => void;
@@ -334,7 +326,6 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 	activeFolderId = folder.id;
 	const [folders, cards] = await Promise.all([getAllFolders(false), getAllCards(false)]);
 	const settings = deps.getSettings();
-	syncDirectionToggleButtons("project-direction-toggle", settings.direction);
 
 	const backBtn = mustGetEl<HTMLButtonElement>("project-back-btn");
 	backBtn.textContent = folder.parentId ? "‹ Übergeordneter Ordner" : "‹ Hauptübersicht";
@@ -573,10 +564,6 @@ export function initProjectOverview(nextDeps: ProjectOverviewDeps): void {
 		mustGetEl<HTMLTextAreaElement>("io-text-area").value = "";
 		mustGetEl<HTMLElement>("io-status-msg").classList.add("hidden");
 		mustGetEl<HTMLDialogElement>("io-dialog").showModal();
-	});
-
-	bindDirectionToggleButtons("project-direction-toggle", (dir) => {
-		void deps.onUpdateSettings({ ...deps.getSettings(), direction: dir });
 	});
 
 	const termInput = mustGetEl<HTMLTextAreaElement>("card-term-input");

@@ -1,10 +1,18 @@
 export type CardStatus = "offen" | "richtig" | "mittel" | "falsch";
 
+export type CardBox = 1 | 2 | 3 | 4;
+
 export type StudyDirection = "fwd" | "rev";
 
 export type ThemeMode = "auto" | "light" | "dark";
 
 export type ViewName = "main-menu" | "project-overview" | "exam";
+
+export type MainTab = "folders" | "boxes";
+
+export type ExamSource =
+	| { kind: "folder"; folderId: string }
+	| { kind: "box"; box: CardBox; rootFolderId: string; folderIds: string[] };
 
 export type SyncButtonState = "synced" | "dirty" | "syncing" | "success";
 
@@ -17,6 +25,8 @@ export interface Card {
 	imgWebp?: string;
 	status: CardStatus;
 	statusRev: CardStatus;
+	box?: CardBox;
+	boxRev?: CardBox;
 	star?: boolean;
 	lenient?: string[];
 	lenientRev?: string[];

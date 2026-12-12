@@ -78,6 +78,7 @@
         "hasDirtyEntries",
         "importBackupJson",
         "mapLegacyCard",
+        "normalizeBox",
         "normalizeStatus",
         "openDb",
         "replaceConflictLogs",
@@ -128,11 +129,14 @@
       "file": "src/core/types.ts",
       "exports": [
         "Card",
+        "CardBox",
         "CardStatus",
         "ConflictLog",
         "DirtyEntry",
+        "ExamSource",
         "Folder",
         "LocalSettings",
+        "MainTab",
         "StudyDirection",
         "SyncButtonState",
         "SyncMeta",
@@ -146,10 +150,12 @@
       "file": "src/exam/exam.ts",
       "exports": [
         "initExam",
-        "renderExamSetup"
+        "renderExamSetup",
+        "rerenderActiveExamSetup"
       ],
       "functions": [
         "collectBranchCards",
+        "exitExam",
         "filterCards",
         "flipCard",
         "initExam",
@@ -157,12 +163,32 @@
         "rateCurrentCard",
         "renderExamSetup",
         "renderSession",
+        "rerenderActiveExamSetup",
         "resetCardAiState",
         "triggerAiEvaluation",
-        "undoLastRating"
+        "undoLastRating",
+        "updateRatingButtons"
       ],
       "imports": [
         "../core/ai.ts",
+        "../core/db.ts",
+        "../core/types.ts",
+        "../ui.ts"
+      ]
+    },
+    {
+      "file": "src/main-menu/boxes.ts",
+      "exports": [
+        "initBoxesOverview",
+        "renderBoxesOverview"
+      ],
+      "functions": [
+        "buildChildrenMap",
+        "initBoxesOverview",
+        "renderBoxesOverview",
+        "renderSubtreeNode"
+      ],
+      "imports": [
         "../core/db.ts",
         "../core/types.ts",
         "../ui.ts"
@@ -175,6 +201,7 @@
         "openFolderDialog",
         "refreshAuthStatusInSettings",
         "renderMainMenu",
+        "setMainMenuTab",
         "setSyncButtonState"
       ],
       "functions": [
@@ -190,13 +217,15 @@
         "renderMainMenu",
         "renderRootFolderRow",
         "renderSearchResults",
+        "setMainMenuTab",
         "setSyncButtonState"
       ],
       "imports": [
         "../core/ai.ts",
         "../core/db.ts",
         "../core/types.ts",
-        "../ui.ts"
+        "../ui.ts",
+        "./boxes.ts"
       ]
     },
     {
@@ -260,7 +289,9 @@
       "exports": [
         "LANGS",
         "bindDirectionToggleButtons",
+        "computeNextBox",
         "el",
+        "getCardBoxForDirection",
         "getCardStatusForDirection",
         "icon",
         "mustGetEl",
@@ -268,7 +299,9 @@
       ],
       "functions": [
         "bindDirectionToggleButtons",
+        "computeNextBox",
         "el",
+        "getCardBoxForDirection",
         "getCardStatusForDirection",
         "icon",
         "mustGetEl",

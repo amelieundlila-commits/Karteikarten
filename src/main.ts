@@ -8,13 +8,14 @@ import {
 	signInWithGoogle,
 	signOutUser,
 } from "./core/sync.ts";
-import type { LocalSettings, ViewName } from "./core/types.ts";
-import { initExam, renderExamSetup } from "./exam/exam.ts";
+import type { ExamSource, LocalSettings, MainTab, ViewName } from "./core/types.ts";
+import { initExam, renderExamSetup, rerenderActiveExamSetup } from "./exam/exam.ts";
 import {
 	initMainMenu,
 	openFolderDialog,
 	refreshAuthStatusInSettings,
 	renderMainMenu,
+	setMainMenuTab,
 	setSyncButtonState,
 } from "./main-menu/main-menu.ts";
 import {
@@ -52,7 +53,8 @@ async function refreshSyncIndicator(): Promise<void> {
 	setSyncButtonState(needed ? "dirty" : "synced");
 }
 
-async function openMainMenu(): Promise<void> {
+async function openMainMenu(tab?: MainTab): Promise<void> {
+	if (tab) setMainMenuTab(tab);
 	showView("main-menu");
 	await renderMainMenu();
 }
@@ -62,9 +64,9 @@ async function openProjectOverview(folderId: string): Promise<void> {
 	await renderProjectOverview(folderId);
 }
 
-async function openExam(folderId: string): Promise<void> {
+async function openExam(source: ExamSource): Promise<void> {
 	showView("exam");
-	await renderExamSetup(folderId);
+	await renderExamSetup(source);
 }
 
 async function updateSettings(next: LocalSettings): Promise<void> {
@@ -76,8 +78,7 @@ async function updateSettings(next: LocalSettings): Promise<void> {
 		const activeId = getActiveProjectFolderId();
 		if (activeId) await renderProjectOverview(activeId);
 	} else if (currentView === "exam") {
-		const activeId = getActiveProjectFolderId();
-		if (activeId) await renderExamSetup(activeId);
+		await rerenderActiveExamSetup();
 	}
 }
 
@@ -110,6 +111,8 @@ async function boot(): Promise<void> {
 			getSettings: () => settings,
 			onUpdateSettings: updateSettings,
 			onOpenFolder: openProjectOverview,
+			onStartBoxExam: (box, rootFolderId, folderIds) =>
+				openExam({ kind: "box", box, rootFolderId, folderIds }),
 			onDataMutated: refreshSyncIndicator,
 			onManualSync: runManualSync,
 			onSignIn: async () => {
@@ -136,12 +139,11 @@ async function boot(): Promise<void> {
 
 	initProjectOverview({
 		getSettings: () => settings,
-		onUpdateSettings: updateSettings,
-		onBackToMainMenu: openMainMenu,
+		onBackToMainMenu: () => openMainMenu(),
 		onOpenFolder: openProjectOverview,
 		onOpenSubfolderDialog: (parentId) => openFolderDialog(parentId),
 		onOpenRenameFolderDialog: (folder) => openFolderDialog(folder.parentId, folder),
-		onStartExam: openExam,
+		onStartExam: (folderId) => openExam({ kind: "folder", folderId }),
 		onDataMutated: refreshSyncIndicator,
 	});
 
@@ -149,6 +151,7 @@ async function boot(): Promise<void> {
 		getSettings: () => settings,
 		onUpdateSettings: updateSettings,
 		onExitToFolder: openProjectOverview,
+		onExitToBoxes: () => openMainMenu("boxes"),
 		onDataMutated: refreshSyncIndicator,
 	});
 

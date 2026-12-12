@@ -10,24 +10,31 @@ import {
 	collectBranchFolderIds,
 	getAllCards,
 	getAllFolders,
-	getFolder,
 	saveCard,
 	saveLocalSettings,
 } from "../core/db.ts";
-import type { Card, CardStatus, Folder, LocalSettings } from "../core/types.ts";
+import type {
+	Card,
+	CardBox,
+	CardStatus,
+	ExamSource,
+	Folder,
+	LocalSettings,
+} from "../core/types.ts";
 import {
-	bindDirectionToggleButtons,
+	computeNextBox,
 	el,
+	getCardBoxForDirection,
 	getCardStatusForDirection,
 	icon,
 	mustGetEl,
-	syncDirectionToggleButtons,
 } from "../ui.ts";
 
 interface ExamDeps {
 	getSettings: () => LocalSettings;
 	onUpdateSettings: (next: LocalSettings) => Promise<void>;
 	onExitToFolder: (folderId: string) => Promise<void>;
+	onExitToBoxes: () => Promise<void>;
 	onDataMutated: () => Promise<void>;
 }
 
@@ -38,14 +45,17 @@ interface HistoryEntry {
 	card: Card;
 	prevStatus: CardStatus;
 	prevStatusRev: CardStatus;
+	prevBox?: CardBox;
+	prevBoxRev?: CardBox;
 	chosen: RatingChoice;
 }
 
 const EMPTY_IMG = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 let deps: ExamDeps;
-let folderId: string | null = null;
+let activeSource: ExamSource | null = null;
 let folderName = "";
+let folderNameMap = new Map<string, string>();
 let selectedFilter: ExamFilter = "all";
 let questionCount = 1;
 let availableCards: Card[] = [];
@@ -106,6 +116,28 @@ function resetCardAiState(): void {
 	lenientSavedMsg = "";
 }
 
+function updateRatingButtons(
+	enabled: boolean,
+	suggestedChoice: RatingChoice | null,
+	showAiBadge: boolean,
+): void {
+	const rateButtons: Array<[string, RatingChoice, string]> = [
+		["rate-richtig-btn", "richtig", "Richtig"],
+		["rate-mittel-btn", "mittel", "Mittel"],
+		["rate-falsch-btn", "falsch", "Falsch"],
+	];
+	for (const [id, choice, label] of rateButtons) {
+		const btn = mustGetEl<HTMLButtonElement>(id);
+		btn.disabled = !enabled;
+		const suggested = enabled && suggestedChoice === choice;
+		btn.classList.toggle("suggest", suggested);
+		btn.replaceChildren(
+			label,
+			...(suggested && showAiBadge ? [el("span", { className: "rec-badge", text: "KI" })] : []),
+		);
+	}
+}
+
 function renderSession(): void {
 	const card = sessionCards[sessionIndex];
 	const activeUi = mustGetEl<HTMLElement>("exam-active-card-ui");
@@ -136,11 +168,13 @@ function renderSession(): void {
 	const starBtn = mustGetEl<HTMLButtonElement>("exam-star-btn");
 	starBtn.replaceChildren(icon(card.star ? "starFill" : "star"));
 	starBtn.classList.toggle("on", Boolean(card.star));
+	mustGetEl<HTMLElement>("exam-paper-folder").textContent =
+		folderNameMap.get(card.folderId) ?? folderName;
+	mustGetEl<HTMLElement>("exam-question-text").textContent = getCardPrompt(card, direction);
+	mustGetEl<HTMLButtonElement>("exam-undo-btn").classList.toggle("hidden", history.length === 0);
 
 	mustGetEl<HTMLElement>("exam-paper-dir").textContent =
 		direction === "rev" ? "Frage · Übersetzung → Begriff" : "Frage · Begriff → Übersetzung";
-	mustGetEl<HTMLElement>("exam-paper-folder").textContent = folderName;
-	mustGetEl<HTMLElement>("exam-question-text").textContent = getCardPrompt(card, direction);
 
 	const inputWrap = mustGetEl<HTMLElement>("exam-input-wrap");
 	const compareWrap = mustGetEl<HTMLElement>("exam-compare-wrap");
@@ -218,21 +252,7 @@ function renderSession(): void {
 		? "Zurück zur Eingabe"
 		: "Umdrehen";
 
-	const rateButtons: Array<[string, RatingChoice, string]> = [
-		["rate-richtig-btn", "richtig", "Richtig"],
-		["rate-mittel-btn", "mittel", "Mittel"],
-		["rate-falsch-btn", "falsch", "Falsch"],
-	];
-	for (const [id, choice, label] of rateButtons) {
-		const btn = mustGetEl<HTMLButtonElement>(id);
-		btn.disabled = !isFlipped;
-		const suggested = isFlipped && aiStatus === "done" && aiRecommendation === choice;
-		btn.classList.toggle("suggest", suggested);
-		btn.replaceChildren(
-			label,
-			...(suggested ? [el("span", { className: "rec-badge", text: "KI" })] : []),
-		);
-	}
+	updateRatingButtons(isFlipped, aiStatus === "done" ? aiRecommendation : null, true);
 
 	const showSubActions =
 		isFlipped &&
@@ -267,8 +287,6 @@ function renderSession(): void {
 		return el("span", { className: "lenient-pill", text: rule }, delBtn);
 	});
 	mustGetEl<HTMLElement>("exam-lenient-list").replaceChildren(...rulePills);
-
-	mustGetEl<HTMLButtonElement>("exam-undo-btn").classList.toggle("hidden", history.length === 0);
 }
 
 async function triggerAiEvaluation(): Promise<void> {
@@ -311,11 +329,16 @@ async function rateCurrentCard(choice: RatingChoice): Promise<void> {
 		card,
 		prevStatus: card.status,
 		prevStatusRev: card.statusRev,
+		prevBox: card.box,
+		prevBoxRev: card.boxRev,
 		chosen: choice,
 	});
 
+	const nextBox = computeNextBox(getCardBoxForDirection(card, direction), choice);
 	const updated: Card =
-		direction === "rev" ? { ...card, statusRev: choice } : { ...card, status: choice };
+		direction === "rev"
+			? { ...card, statusRev: choice, boxRev: nextBox }
+			: { ...card, status: choice, box: nextBox };
 	sessionCards[sessionIndex] = await saveCard(updated);
 	await deps.onDataMutated();
 
@@ -330,14 +353,17 @@ async function rateCurrentCard(choice: RatingChoice): Promise<void> {
 async function undoLastRating(): Promise<void> {
 	const last = history.pop();
 	if (!last) return;
+	results[last.chosen] = Math.max(0, results[last.chosen] - 1);
+	sessionIndex = Math.max(0, sessionIndex - 1);
+
 	const restored = await saveCard({
 		...last.card,
 		status: last.prevStatus,
 		statusRev: last.prevStatusRev,
+		box: last.prevBox,
+		boxRev: last.prevBoxRev,
 	});
 	await deps.onDataMutated();
-	results[last.chosen] = Math.max(0, results[last.chosen] - 1);
-	sessionIndex = Math.max(0, sessionIndex - 1);
 	sessionCards[sessionIndex] = restored;
 	isFlipped = false;
 	userAnswer = "";
@@ -345,34 +371,52 @@ async function undoLastRating(): Promise<void> {
 	renderSession();
 }
 
-export async function renderExamSetup(targetFolderId: string): Promise<void> {
-	folderId = targetFolderId;
-	const [folder, folders, cards] = await Promise.all([
-		getFolder(targetFolderId),
-		getAllFolders(false),
-		getAllCards(false),
-	]);
-	folderName = folder?.name ?? "Ordner";
+export async function renderExamSetup(source: ExamSource): Promise<void> {
+	activeSource = source;
+	const [folders, cards] = await Promise.all([getAllFolders(false), getAllCards(false)]);
+	folderNameMap = new Map(folders.map((folder) => [folder.id, folder.name]));
 
 	mustGetEl<HTMLElement>("exam-setup-panel").classList.remove("hidden");
 	mustGetEl<HTMLElement>("exam-session-panel").classList.add("hidden");
-	mustGetEl<HTMLElement>("exam-folder-label").textContent = folderName;
 
 	const settings = deps.getSettings();
-	syncDirectionToggleButtons("exam-direction-toggle", settings.direction);
 
-	const branch = collectBranchCards(targetFolderId, folders, cards);
-	availableCards = filterCards(branch, selectedFilter);
-	questionCount = Math.min(Math.max(1, questionCount), availableCards.length || 1);
+	const filterSection = mustGetEl<HTMLElement>("exam-filter-section");
+	const backBtn = mustGetEl<HTMLButtonElement>("exam-setup-back-btn");
 
-	for (const optionBtn of mustGetEl<HTMLElement>(
-		"exam-filter-grid",
-	).querySelectorAll<HTMLButtonElement>(".filter-option[data-filter]")) {
-		const filterKey = optionBtn.dataset.filter as ExamFilter;
-		optionBtn.classList.toggle("active", filterKey === selectedFilter);
-		const badge = optionBtn.querySelector<HTMLElement>("[data-filter-count]");
-		if (badge) badge.textContent = String(filterCards(branch, filterKey).length);
+	if (source.kind === "folder") {
+		folderName = folderNameMap.get(source.folderId) ?? "Ordner";
+		backBtn.textContent = "‹ Ordner";
+		mustGetEl<HTMLElement>("exam-folder-label").textContent = folderName;
+		filterSection.classList.remove("hidden");
+
+		const branch = collectBranchCards(source.folderId, folders, cards);
+		availableCards = filterCards(branch, selectedFilter);
+
+		for (const optionBtn of mustGetEl<HTMLElement>(
+			"exam-filter-grid",
+		).querySelectorAll<HTMLButtonElement>(".filter-option[data-filter]")) {
+			const filterKey = optionBtn.dataset.filter as ExamFilter;
+			optionBtn.classList.toggle("active", filterKey === selectedFilter);
+			const badge = optionBtn.querySelector<HTMLElement>("[data-filter-count]");
+			if (badge) badge.textContent = String(filterCards(branch, filterKey).length);
+		}
+	} else {
+		backBtn.textContent = "‹ Fachübersicht";
+		const rootName = folderNameMap.get(source.rootFolderId) ?? "Ordner";
+		folderName = `Fach ${source.box}`;
+		mustGetEl<HTMLElement>("exam-folder-label").textContent = `Fach ${source.box} · ${rootName}`;
+		filterSection.classList.add("hidden");
+
+		const selectedIds = new Set(source.folderIds);
+		availableCards = cards.filter(
+			(card) =>
+				selectedIds.has(card.folderId) &&
+				getCardBoxForDirection(card, settings.direction) === source.box,
+		);
 	}
+
+	questionCount = Math.min(Math.max(1, questionCount), availableCards.length || 1);
 
 	for (const orderBtn of mustGetEl<HTMLElement>(
 		"exam-order-toggle",
@@ -391,6 +435,10 @@ export async function renderExamSetup(targetFolderId: string): Promise<void> {
 	mustGetEl<HTMLButtonElement>("exam-start-btn").disabled = availableCards.length === 0;
 }
 
+export async function rerenderActiveExamSetup(): Promise<void> {
+	if (activeSource) await renderExamSetup(activeSource);
+}
+
 function isExamSessionActive(): boolean {
 	return (
 		!mustGetEl<HTMLElement>("view-exam").classList.contains("hidden") &&
@@ -398,27 +446,22 @@ function isExamSessionActive(): boolean {
 	);
 }
 
+function exitExam(): void {
+	if (activeSource?.kind === "box") void deps.onExitToBoxes();
+	else if (activeSource?.kind === "folder") void deps.onExitToFolder(activeSource.folderId);
+}
+
 export function initExam(nextDeps: ExamDeps): void {
 	deps = nextDeps;
 
-	mustGetEl<HTMLButtonElement>("exam-setup-back-btn").addEventListener("click", () => {
-		if (folderId) void deps.onExitToFolder(folderId);
-	});
-
-	bindDirectionToggleButtons("exam-direction-toggle", (dir) => {
-		const next: LocalSettings = { ...deps.getSettings(), direction: dir };
-		void (async () => {
-			await saveLocalSettings(next);
-			await deps.onUpdateSettings(next);
-		})();
-	});
+	mustGetEl<HTMLButtonElement>("exam-setup-back-btn").addEventListener("click", exitExam);
 
 	for (const button of mustGetEl<HTMLElement>(
 		"exam-filter-grid",
 	).querySelectorAll<HTMLButtonElement>(".filter-option[data-filter]")) {
 		button.addEventListener("click", () => {
 			selectedFilter = button.dataset.filter as ExamFilter;
-			if (folderId) void renderExamSetup(folderId);
+			void rerenderActiveExamSetup();
 		});
 	}
 
@@ -443,7 +486,7 @@ export function initExam(nextDeps: ExamDeps): void {
 
 	mustGetEl<HTMLButtonElement>("exam-max-count-btn").addEventListener("click", () => {
 		questionCount = availableCards.length;
-		if (folderId) void renderExamSetup(folderId);
+		void rerenderActiveExamSetup();
 	});
 
 	mustGetEl<HTMLButtonElement>("exam-start-btn").addEventListener("click", () => {
@@ -470,12 +513,8 @@ export function initExam(nextDeps: ExamDeps): void {
 		renderSession();
 	});
 
-	mustGetEl<HTMLButtonElement>("exam-pause-btn").addEventListener("click", () => {
-		if (folderId) void deps.onExitToFolder(folderId);
-	});
-	mustGetEl<HTMLButtonElement>("exam-done-back-btn").addEventListener("click", () => {
-		if (folderId) void deps.onExitToFolder(folderId);
-	});
+	mustGetEl<HTMLButtonElement>("exam-pause-btn").addEventListener("click", exitExam);
+	mustGetEl<HTMLButtonElement>("exam-done-back-btn").addEventListener("click", exitExam);
 
 	mustGetEl<HTMLButtonElement>("exam-star-btn").addEventListener("click", () => {
 		const card = sessionCards[sessionIndex];

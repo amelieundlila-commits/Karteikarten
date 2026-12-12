@@ -1,4 +1,4 @@
-import type { Card, CardStatus, StudyDirection } from "./core/types.ts";
+import type { Card, CardBox, CardStatus, StudyDirection } from "./core/types.ts";
 
 type IconName =
 	| "trash"
@@ -93,6 +93,16 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 
 export function getCardStatusForDirection(card: Card, direction: StudyDirection): CardStatus {
 	return direction === "rev" ? card.statusRev : card.status;
+}
+
+export function getCardBoxForDirection(card: Card, direction: StudyDirection): CardBox {
+	return (direction === "rev" ? card.boxRev : card.box) ?? 1;
+}
+
+export function computeNextBox(current: CardBox, choice: "richtig" | "mittel" | "falsch"): CardBox {
+	if (choice === "richtig") return Math.min(4, current + 1) as CardBox;
+	if (choice === "falsch") return Math.max(1, current - 1) as CardBox;
+	return current;
 }
 
 export function bindDirectionToggleButtons(

@@ -12,7 +12,15 @@ import {
 	saveLocalSettings,
 	softDeleteFolderTree,
 } from "../core/db.ts";
-import type { Card, Folder, LocalSettings, SyncButtonState, ThemeMode } from "../core/types.ts";
+import type {
+	Card,
+	CardBox,
+	Folder,
+	LocalSettings,
+	MainTab,
+	SyncButtonState,
+	ThemeMode,
+} from "../core/types.ts";
 import {
 	LANGS,
 	bindDirectionToggleButtons,
@@ -21,11 +29,13 @@ import {
 	mustGetEl,
 	syncDirectionToggleButtons,
 } from "../ui.ts";
+import { initBoxesOverview, renderBoxesOverview } from "./boxes.ts";
 
 interface MainMenuDeps {
 	getSettings: () => LocalSettings;
 	onUpdateSettings: (next: LocalSettings) => Promise<void>;
 	onOpenFolder: (folderId: string) => Promise<void>;
+	onStartBoxExam: (box: CardBox, rootFolderId: string, folderIds: string[]) => Promise<void>;
 	onDataMutated: () => Promise<void>;
 	onManualSync: () => Promise<void>;
 	onSignIn: () => Promise<void>;
@@ -34,6 +44,7 @@ interface MainMenuDeps {
 }
 
 let deps: MainMenuDeps;
+let activeTab: MainTab = "folders";
 let folderDialogParentId: string | null = null;
 let editingFolder: Folder | null = null;
 let syncResetTimer: number | null = null;
@@ -136,13 +147,13 @@ function renderRootFolderRow(folder: Folder, folders: Folder[], cards: Card[]): 
 		{
 			type: "button",
 			className: "row-action-btn danger-action",
-			title: "Ordner löschen",
-			ariaLabel: `Ordner ${folder.name} löschen`,
+			title: "Hauptordner löschen",
+			ariaLabel: `Hauptordner ${folder.name} löschen`,
 		},
 		icon("trash"),
 	);
 	deleteBtn.addEventListener("click", () => {
-		if (!confirm(`Ordner "${folder.name}" wirklich löschen? (inkl. Unterordner und Karten)`)) {
+		if (!confirm(`Hauptordner "${folder.name}" wirklich löschen? (inkl. Unterordner und Karten)`)) {
 			return;
 		}
 		void (async () => {
@@ -160,9 +171,20 @@ function renderRootFolderRow(folder: Folder, folders: Folder[], cards: Card[]): 
 	);
 }
 
+export function setMainMenuTab(tab: MainTab): void {
+	activeTab = tab;
+	const toggle = mustGetEl<HTMLElement>("main-tab-toggle");
+	for (const btn of toggle.querySelectorAll<HTMLButtonElement>(".seg-btn[data-tab]")) {
+		btn.classList.toggle("active", btn.dataset.tab === tab);
+	}
+	mustGetEl<HTMLElement>("main-folders-panel").classList.toggle("hidden", tab !== "folders");
+	mustGetEl<HTMLElement>("main-boxes-panel").classList.toggle("hidden", tab !== "boxes");
+}
+
 export async function renderMainMenu(): Promise<void> {
 	const [folders, cards] = await Promise.all([getAllFolders(false), getAllCards(false)]);
 	const settings = deps.getSettings();
+	setMainMenuTab(activeTab);
 	syncDirectionToggleButtons("main-direction-toggle", settings.direction);
 
 	const rootFolders = folders.filter((folder) => folder.parentId === null);
@@ -185,6 +207,7 @@ export async function renderMainMenu(): Promise<void> {
 	);
 
 	renderSearchResults(folders, cards);
+	renderBoxesOverview(folders, cards, settings.direction);
 }
 
 export function setSyncButtonState(state: SyncButtonState): void {
@@ -226,7 +249,7 @@ export function openFolderDialog(
 		? "Ordner umbenennen"
 		: parentId
 			? "Neuen Unterordner anlegen"
-			: "Neuen Ordner anlegen";
+			: "Neuen Hauptordner anlegen";
 	saveBtn.textContent = folderToEdit ? "Speichern" : "Erstellen";
 	input.value = folderToEdit ? folderToEdit.name : "";
 	dialog.showModal();
@@ -340,6 +363,17 @@ export function initMainMenu(nextDeps: MainMenuDeps, onFolderSaved: () => Promis
 	mustGetEl<HTMLButtonElement>("new-root-folder-btn").addEventListener("click", () => {
 		openFolderDialog(null);
 	});
+
+	for (const btn of mustGetEl<HTMLElement>("main-tab-toggle").querySelectorAll<HTMLButtonElement>(
+		".seg-btn[data-tab]",
+	)) {
+		btn.addEventListener("click", () => {
+			setMainMenuTab(btn.dataset.tab as MainTab);
+			void renderMainMenu();
+		});
+	}
+
+	initBoxesOverview(nextDeps.onStartBoxExam, renderMainMenu);
 
 	bindDirectionToggleButtons("main-direction-toggle", (dir) => {
 		void deps.onUpdateSettings({ ...deps.getSettings(), direction: dir });

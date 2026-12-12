@@ -198,6 +198,11 @@ test.describe("Kartei App E2E", () => {
 			await expect(page.locator("#view-main-menu")).toBeVisible();
 			await assertViewportMetrics(`${vp.name} Main Menu`);
 
+			await page.locator('#main-tab-toggle [data-tab="boxes"]').click();
+			await expect(page.locator("#main-boxes-panel")).toBeVisible();
+			await assertViewportMetrics(`${vp.name} Fachübersicht`);
+			await page.locator('#main-tab-toggle [data-tab="folders"]').click();
+
 			await page.locator(".row-open-btn", { hasText: "Englisch" }).click();
 			await expect(page.locator("#view-project-overview")).toBeVisible();
 			await assertViewportMetrics(`${vp.name} Project Overview`);
@@ -251,5 +256,165 @@ test.describe("Kartei App E2E", () => {
 
 		await expect(page.locator("#main-folder-list")).toContainText("Französisch B1");
 		await expect(page.locator("#main-archive-section")).toBeHidden();
+	});
+
+	test("supports Fachübersicht single Hauptordner selection, hides exam filter and direction toggles, and updates card box on rating", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 430, height: 932 });
+		await page.goto("/");
+
+		await expect(page.locator("#main-direction-toggle")).toBeVisible();
+
+		// Create Biologie -> Zellen -> Mitochondrien with 2 cards, and Physik with 1 card
+		await page.click("#new-root-folder-btn");
+		await page.fill("#folder-name-input", "Physik");
+		await page.click("#folder-save-btn");
+		await page.locator(".row-open-btn", { hasText: "Physik" }).click();
+		await expect(page.locator("#project-direction-toggle")).toHaveCount(0);
+		await page.click("#project-add-card-btn");
+		await page.fill("#card-term-input", "Kraft");
+		await page.fill("#card-def-input", "Newton");
+		await page.click("#card-done-btn");
+		await page.click("#project-back-btn");
+
+		await page.click("#new-root-folder-btn");
+		await page.fill("#folder-name-input", "Biologie");
+		await page.click("#folder-save-btn");
+
+		await page.locator(".row-open-btn", { hasText: "Biologie" }).click();
+		await page.click("#add-subfolder-btn");
+		await page.fill("#folder-name-input", "Zellen");
+		await page.click("#folder-save-btn");
+
+		await page.locator(".row-open-btn", { hasText: "Zellen" }).click();
+		await page.click("#project-add-card-btn");
+		await page.fill("#card-term-input", "Zellkern");
+		await page.fill("#card-def-input", "nucleus");
+		await page.click("#card-done-btn");
+
+		await page.click("#add-subfolder-btn");
+		await page.fill("#folder-name-input", "Mitochondrien");
+		await page.click("#folder-save-btn");
+
+		await page.locator(".row-open-btn", { hasText: "Mitochondrien" }).click();
+		await page.click("#project-add-card-btn");
+		await page.fill("#card-term-input", "ATP");
+		await page.fill("#card-def-input", "Energie");
+		await page.click("#card-done-btn");
+
+		// Navigate back to Main Menu and switch to Fächer tab
+		await page.click("#project-back-btn");
+		await page.click("#project-back-btn");
+		await page.click("#project-back-btn");
+		await page.locator('#main-tab-toggle [data-tab="boxes"]').click();
+		await expect(page.locator("#main-boxes-panel")).toBeVisible();
+
+		// All 3 cards start in Fach 1
+		await expect(page.locator('[data-box-count="1"]')).toHaveText("3");
+		await expect(page.locator('[data-box-count="2"]')).toHaveText("0");
+		await expect(page.locator('[data-box-count="3"]')).toHaveText("0");
+		await expect(page.locator('[data-box-count="4"]')).toHaveText("0");
+
+		// Only top-level Hauptordner appear in #boxes-folder-list (no subfolders)
+		const folderList = page.locator("#boxes-folder-list");
+		await expect(folderList).toContainText("Biologie");
+		await expect(folderList).toContainText("Physik");
+		await expect(folderList).not.toContainText("Zellen");
+		await expect(folderList).not.toContainText("Mitochondrien");
+
+		const bioOption = folderList.locator(".filter-option", { hasText: "Biologie" });
+		const physikOption = folderList.locator(".filter-option", { hasText: "Physik" });
+
+		// Single-select switches between Hauptordner; Physik has no subfolders -> subfolder tree hidden
+		await physikOption.click();
+		await expect(physikOption).toHaveClass(/active/);
+		await expect(bioOption).not.toHaveClass(/active/);
+		await expect(page.locator("#boxes-subfolder-section")).toBeHidden();
+		await expect(page.locator("#boxes-selection-summary")).toHaveText(
+			"Fach 1: 1 Karten in Physik ausgewählt.",
+		);
+
+		// Selecting Biologie shows scoped subfolder tree with Biologie expanded -> Zellen visible
+		await bioOption.click();
+		await expect(bioOption).toHaveClass(/active/);
+		await expect(physikOption).not.toHaveClass(/active/);
+		await expect(page.locator("#boxes-subfolder-section")).toBeVisible();
+		await expect(page.locator("#boxes-selection-summary")).toHaveText(
+			"Fach 1: 2 Karten in Biologie ausgewählt.",
+		);
+
+		const bioRow = page.locator("#boxes-subfolder-tree .tree-row", { hasText: "Biologie" });
+		const zellenRow = page.locator("#boxes-subfolder-tree .tree-row", { hasText: "Zellen" });
+		await expect(bioRow).toBeVisible();
+		await expect(zellenRow).toBeVisible();
+		await zellenRow.locator(".tree-expand-btn").click();
+		const mitoRow = page.locator("#boxes-subfolder-tree .tree-row", {
+			hasText: "Mitochondrien",
+		});
+		await expect(mitoRow).toBeVisible();
+
+		// Deselecting Mitochondrien makes parents indeterminate and drops count to 1
+		await mitoRow.locator(".tree-select-btn").click();
+		await expect(mitoRow.locator(".tree-check")).toHaveAttribute("data-state", "unchecked");
+		await expect(zellenRow.locator(".tree-check")).toHaveAttribute("data-state", "indeterminate");
+		await expect(bioRow.locator(".tree-check")).toHaveAttribute("data-state", "indeterminate");
+		await expect(page.locator("#boxes-selection-summary")).toHaveText(
+			"Fach 1: 1 Karten in Biologie ausgewählt.",
+		);
+
+		// Re-selecting Biologie selects all descendants again; collapsing Biologie hides Zellen
+		await bioRow.locator(".tree-select-btn").click();
+		await expect(mitoRow.locator(".tree-check")).toHaveAttribute("data-state", "checked");
+		await expect(page.locator("#boxes-selection-summary")).toHaveText(
+			"Fach 1: 2 Karten in Biologie ausgewählt.",
+		);
+		await bioRow.locator(".tree-expand-btn").click();
+		await expect(zellenRow).toBeHidden();
+
+		// Start exam from Fachübersicht -> filter section & direction toggle must be absent/hidden
+		await page.click("#boxes-start-exam-btn");
+		await expect(page.locator("#view-exam")).toBeVisible();
+		await expect(page.locator("#exam-setup-back-btn")).toContainText("Fachübersicht");
+		await expect(page.locator("#exam-filter-section")).toBeHidden();
+		await expect(page.locator("#exam-direction-toggle")).toHaveCount(0);
+
+		await page.click("#exam-max-count-btn");
+		await page.click("#exam-start-btn");
+		await page.click("#exam-flip-btn");
+		await page.click("#rate-richtig-btn");
+		await page.click("#exam-flip-btn");
+		await page.click("#rate-mittel-btn");
+		await expect(page.locator("#exam-summary-ui")).toBeVisible();
+		await page.click("#exam-done-back-btn");
+
+		// Richtig -> Fach 2, Mittel -> stays in Fach 1 (Physik 1 + Biologie 1 = 2 in Fach 1)
+		await expect(page.locator("#main-boxes-panel")).toBeVisible();
+		await expect(page.locator('[data-box-count="1"]')).toHaveText("2");
+		await expect(page.locator('[data-box-count="2"]')).toHaveText("1");
+
+		// Study Fach 2 and rate Falsch -> moves back down to Fach 1
+		await page.locator('.box-card[data-box="2"]').click();
+		await page.click("#boxes-start-exam-btn");
+		await page.click("#exam-start-btn");
+		await page.click("#exam-flip-btn");
+		await page.click("#rate-falsch-btn");
+		await page.click("#exam-done-back-btn");
+
+		await expect(page.locator('[data-box-count="1"]')).toHaveText("3");
+		await expect(page.locator('[data-box-count="2"]')).toHaveText("0");
+
+		// Undo restores previous box
+		await page.locator('.box-card[data-box="1"]').click();
+		await page.click("#boxes-start-exam-btn");
+		await page.click("#exam-max-count-btn");
+		await page.click("#exam-start-btn");
+		await page.click("#exam-flip-btn");
+		await page.click("#rate-richtig-btn");
+		await page.click("#exam-undo-btn");
+		await page.click("#exam-pause-btn");
+
+		await expect(page.locator('[data-box-count="1"]')).toHaveText("3");
+		await expect(page.locator('[data-box-count="2"]')).toHaveText("0");
 	});
 });

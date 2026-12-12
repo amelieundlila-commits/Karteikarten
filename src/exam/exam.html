@@ -6,49 +6,45 @@
 		<h1 class="large-title">Prüfung starten</h1>
 		<p id="exam-folder-label" class="subtitle"></p>
 
-		<h2 class="section-heading">Lernrichtung</h2>
-		<div id="exam-direction-toggle" class="segmented-control" role="group" aria-label="Lernrichtung">
-			<button type="button" class="seg-btn active" data-dir="fwd">Begriff → Übersetzung</button>
-			<button type="button" class="seg-btn" data-dir="rev">Übersetzung → Begriff</button>
-		</div>
-
-		<h2 class="section-heading">Welche Karten?</h2>
-		<div id="exam-filter-grid" class="inset-group filter-list">
-			<button type="button" class="filter-option active" data-filter="all">
-				<span>Alle Karten</span>
-				<span class="filter-meta">
-					<span class="count-badge" data-filter-count="all">0</span>
-					<span class="filter-check" aria-hidden="true">✓</span>
-				</span>
-			</button>
-			<button type="button" class="filter-option" data-filter="mittel_falsch">
-				<span>Mittel und falsch</span>
-				<span class="filter-meta">
-					<span class="count-badge" data-filter-count="mittel_falsch">0</span>
-					<span class="filter-check" aria-hidden="true">✓</span>
-				</span>
-			</button>
-			<button type="button" class="filter-option" data-filter="falsch">
-				<span>Nur falsch</span>
-				<span class="filter-meta">
-					<span class="count-badge" data-filter-count="falsch">0</span>
-					<span class="filter-check" aria-hidden="true">✓</span>
-				</span>
-			</button>
-			<button type="button" class="filter-option" data-filter="offen">
-				<span>Noch nicht geprüft</span>
-				<span class="filter-meta">
-					<span class="count-badge" data-filter-count="offen">0</span>
-					<span class="filter-check" aria-hidden="true">✓</span>
-				</span>
-			</button>
-			<button type="button" class="filter-option" data-filter="star">
-				<span>★ Markiert</span>
-				<span class="filter-meta">
-					<span class="count-badge" data-filter-count="star">0</span>
-					<span class="filter-check" aria-hidden="true">✓</span>
-				</span>
-			</button>
+		<div id="exam-filter-section">
+			<h2 class="section-heading">Welche Karten?</h2>
+			<div id="exam-filter-grid" class="inset-group filter-list">
+				<button type="button" class="filter-option active" data-filter="all">
+					<span>Alle Karten</span>
+					<span class="filter-meta">
+						<span class="count-badge" data-filter-count="all">0</span>
+						<span class="filter-check" aria-hidden="true">✓</span>
+					</span>
+				</button>
+				<button type="button" class="filter-option" data-filter="mittel_falsch">
+					<span>Mittel und falsch</span>
+					<span class="filter-meta">
+						<span class="count-badge" data-filter-count="mittel_falsch">0</span>
+						<span class="filter-check" aria-hidden="true">✓</span>
+					</span>
+				</button>
+				<button type="button" class="filter-option" data-filter="falsch">
+					<span>Nur falsch</span>
+					<span class="filter-meta">
+						<span class="count-badge" data-filter-count="falsch">0</span>
+						<span class="filter-check" aria-hidden="true">✓</span>
+					</span>
+				</button>
+				<button type="button" class="filter-option" data-filter="offen">
+					<span>Noch nicht geprüft</span>
+					<span class="filter-meta">
+						<span class="count-badge" data-filter-count="offen">0</span>
+						<span class="filter-check" aria-hidden="true">✓</span>
+					</span>
+				</button>
+				<button type="button" class="filter-option" data-filter="star">
+					<span>★ Markiert</span>
+					<span class="filter-meta">
+						<span class="count-badge" data-filter-count="star">0</span>
+						<span class="filter-check" aria-hidden="true">✓</span>
+					</span>
+				</button>
+			</div>
 		</div>
 
 		<h2 class="section-heading">Reihenfolge</h2>

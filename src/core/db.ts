@@ -1,5 +1,6 @@
 import type {
 	Card,
+	CardBox,
 	CardStatus,
 	ConflictLog,
 	DirtyEntry,
@@ -309,6 +310,11 @@ function normalizeStatus(raw: unknown): CardStatus {
 	return "offen";
 }
 
+function normalizeBox(raw: unknown): CardBox | undefined {
+	if (raw === 1 || raw === 2 || raw === 3 || raw === 4) return raw;
+	return undefined;
+}
+
 interface LegacyCard {
 	id?: string;
 	q?: string;
@@ -408,6 +414,8 @@ export async function importBackupJson(
 			});
 		}
 		for (const card of v2.cards) {
+			const box = normalizeBox(card.box);
+			const boxRev = normalizeBox(card.boxRev);
 			cardsToImport.push({
 				id: card.id || createId("card"),
 				folderId: card.folderId,
@@ -417,6 +425,8 @@ export async function importBackupJson(
 				...(card.imgWebp ? { imgWebp: card.imgWebp } : {}),
 				status: normalizeStatus(card.status),
 				statusRev: normalizeStatus(card.statusRev),
+				...(box ? { box } : {}),
+				...(boxRev ? { boxRev } : {}),
 				...(card.star ? { star: true } : {}),
 				...(Array.isArray(card.lenient) && card.lenient.length > 0
 					? { lenient: [...card.lenient] }
