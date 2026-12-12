@@ -13,7 +13,8 @@
         "getCardTarget",
         "normalizeAnswer",
         "setApiKey",
-        "speakText"
+        "speakText",
+        "suggestClozeWithDeepSeek"
       ],
       "functions": [
         "buildDeepSeekUrl",
@@ -27,7 +28,25 @@
         "normalizeAnswer",
         "setApiKey",
         "speakText",
-        "splitAnswers"
+        "splitAnswers",
+        "suggestClozeWithDeepSeek"
+      ],
+      "imports": [
+        "./cloze.ts",
+        "./types.ts"
+      ]
+    },
+    {
+      "file": "src/core/cloze.ts",
+      "exports": [
+        "buildClozeWordBank",
+        "hasClozeConfig",
+        "tokenizeClozeText"
+      ],
+      "functions": [
+        "buildClozeWordBank",
+        "hasClozeConfig",
+        "tokenizeClozeText"
       ],
       "imports": [
         "./types.ts"
@@ -158,9 +177,11 @@
         "exitExam",
         "filterCards",
         "flipCard",
+        "initClozeForCard",
         "initExam",
         "isExamSessionActive",
         "rateCurrentCard",
+        "renderClozeSession",
         "renderExamSetup",
         "renderSession",
         "rerenderActiveExamSetup",
@@ -171,6 +192,7 @@
       ],
       "imports": [
         "../core/ai.ts",
+        "../core/cloze.ts",
         "../core/db.ts",
         "../core/types.ts",
         "../ui.ts"
@@ -189,6 +211,7 @@
         "renderSubtreeNode"
       ],
       "imports": [
+        "../core/cloze.ts",
         "../core/db.ts",
         "../core/types.ts",
         "../ui.ts"
@@ -262,23 +285,28 @@
         "renderProjectOverview"
       ],
       "functions": [
+        "buildClozeFields",
         "buildFolderPath",
         "checkDuplicates",
         "collectBranchCards",
         "getActiveProjectFolderId",
         "hideTranslationPopover",
         "initProjectOverview",
+        "isClozeOnlyEdit",
         "openCardDialog",
         "openMoveDialog",
         "persistCardFromDialog",
         "renderCardDialogLenient",
+        "renderClozeEditorTokens",
         "renderProjectOverview",
         "resetCardDialogForm",
+        "setClozeStatus",
         "updateImagePreview",
         "updateTranslationSuggestion"
       ],
       "imports": [
         "../core/ai.ts",
+        "../core/cloze.ts",
         "../core/db.ts",
         "../core/types.ts",
         "../ui.ts"

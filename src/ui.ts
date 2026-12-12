@@ -92,10 +92,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 export function getCardStatusForDirection(card: Card, direction: StudyDirection): CardStatus {
+	if (direction === "cloze") return card.statusCloze ?? "offen";
 	return direction === "rev" ? card.statusRev : card.status;
 }
 
 export function getCardBoxForDirection(card: Card, direction: StudyDirection): CardBox {
+	if (direction === "cloze") return card.boxCloze ?? 1;
 	return (direction === "rev" ? card.boxRev : card.box) ?? 1;
 }
 

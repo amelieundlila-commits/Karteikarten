@@ -1,4 +1,5 @@
-import { normalizeAnswer } from "../core/ai.ts";
+import { normalizeAnswer, suggestClozeWithDeepSeek } from "../core/ai.ts";
+import { hasClozeConfig, tokenizeClozeText } from "../core/cloze.ts";
 import {
 	collectBranchFolderIds,
 	createId,
@@ -51,6 +52,8 @@ let editingCard: Card | null = null;
 let movingCard: Card | null = null;
 let pendingImgWebp: string | undefined;
 let suggestedTranslation: string | null = null;
+const pendingClozeBlanks = new Set<number>();
+let clozeAiBusy = false;
 
 function collectBranchCards(rootId: string, folders: Folder[], cards: Card[]): Card[] {
 	const ids = collectBranchFolderIds(rootId, folders);
@@ -208,15 +211,75 @@ function renderCardDialogLenient(): void {
 	box.classList.remove("hidden");
 }
 
+function setClozeStatus(message: string): void {
+	const statusEl = mustGetEl<HTMLElement>("card-cloze-status");
+	statusEl.textContent = message;
+	statusEl.classList.toggle("hidden", !message);
+}
+
+function renderClozeEditorTokens(): void {
+	const defValue = mustGetEl<HTMLTextAreaElement>("card-def-input").value;
+	const wordTokens = tokenizeClozeText(defValue).filter((token) => token.isWord);
+	const validIndices = new Set(wordTokens.map((token) => token.wordIndex));
+	for (const idx of [...pendingClozeBlanks]) {
+		if (!validIndices.has(idx)) pendingClozeBlanks.delete(idx);
+	}
+
+	const container = mustGetEl<HTMLElement>("card-cloze-tokens");
+	if (wordTokens.length === 0) {
+		container.replaceChildren(
+			el("span", { className: "muted-text", text: "Gib zuerst eine Antwort ein." }),
+		);
+		return;
+	}
+
+	const buttons = wordTokens.map((token) => {
+		const isSelected = pendingClozeBlanks.has(token.wordIndex);
+		const btn = el("button", {
+			type: "button",
+			className: isSelected ? "cloze-token-btn selected" : "cloze-token-btn",
+			text: token.text,
+		});
+		btn.addEventListener("click", () => {
+			if (pendingClozeBlanks.has(token.wordIndex)) pendingClozeBlanks.delete(token.wordIndex);
+			else pendingClozeBlanks.add(token.wordIndex);
+			renderClozeEditorTokens();
+		});
+		return btn;
+	});
+	container.replaceChildren(...buttons);
+}
+
 function resetCardDialogForm(): void {
 	mustGetEl<HTMLTextAreaElement>("card-term-input").value = "";
 	mustGetEl<HTMLTextAreaElement>("card-def-input").value = "";
 	mustGetEl<HTMLTextAreaElement>("card-note-input").value = "";
 	mustGetEl<HTMLInputElement>("card-img-input").value = "";
+	mustGetEl<HTMLInputElement>("card-cloze-distractors").value = "";
+	mustGetEl<HTMLDetailsElement>("card-cloze-section").open = false;
+	pendingClozeBlanks.clear();
+	setClozeStatus("");
 	pendingImgWebp = undefined;
 	updateImagePreview();
 	hideTranslationPopover();
+	renderClozeEditorTokens();
 	void checkDuplicates();
+}
+
+function isClozeOnlyEdit(): boolean {
+	return Boolean(editingCard && deps.getSettings().direction === "cloze");
+}
+
+function buildClozeFields(): Pick<Card, "clozeBlanks" | "clozeDistractors"> {
+	const sortedBlanks = [...pendingClozeBlanks].sort((a, b) => a - b);
+	const distractors = mustGetEl<HTMLInputElement>("card-cloze-distractors")
+		.value.split(",")
+		.map((part) => part.trim())
+		.filter(Boolean);
+	return {
+		clozeBlanks: sortedBlanks.length > 0 ? sortedBlanks : undefined,
+		clozeDistractors: sortedBlanks.length > 0 && distractors.length > 0 ? distractors : undefined,
+	};
 }
 
 function openCardDialog(cardToEdit: Card | null): void {
@@ -224,9 +287,14 @@ function openCardDialog(cardToEdit: Card | null): void {
 	resetCardDialogForm();
 
 	const editing = editingCard !== null;
-	mustGetEl<HTMLElement>("card-dialog-title").textContent = editing
-		? "Karte bearbeiten"
-		: "Neue Karteikarte";
+	const clozeOnly = isClozeOnlyEdit();
+	mustGetEl<HTMLElement>("card-standard-fields").classList.toggle("hidden", clozeOnly);
+	mustGetEl<HTMLElement>("card-cloze-readonly").classList.toggle("hidden", !clozeOnly);
+	mustGetEl<HTMLElement>("card-dialog-title").textContent = clozeOnly
+		? "Lückentext bearbeiten"
+		: editing
+			? "Karte bearbeiten"
+			: "Neue Karteikarte";
 	mustGetEl<HTMLButtonElement>("card-next-btn").textContent = editing
 		? "Speichern"
 		: "OK & Nächste Karte";
@@ -237,18 +305,38 @@ function openCardDialog(cardToEdit: Card | null): void {
 		mustGetEl<HTMLTextAreaElement>("card-term-input").value = editingCard.term;
 		mustGetEl<HTMLTextAreaElement>("card-def-input").value = editingCard.def;
 		mustGetEl<HTMLTextAreaElement>("card-note-input").value = editingCard.note ?? "";
+		mustGetEl<HTMLElement>("card-cloze-readonly-term").textContent = editingCard.term;
+		mustGetEl<HTMLElement>("card-cloze-readonly-def").textContent = editingCard.def;
 		pendingImgWebp = editingCard.imgWebp;
 		updateImagePreview();
+		for (const idx of editingCard.clozeBlanks ?? []) pendingClozeBlanks.add(idx);
+		mustGetEl<HTMLInputElement>("card-cloze-distractors").value = (
+			editingCard.clozeDistractors ?? []
+		).join(", ");
+		mustGetEl<HTMLDetailsElement>("card-cloze-section").open =
+			clozeOnly || Boolean(editingCard.clozeBlanks?.length);
+		renderClozeEditorTokens();
 	}
 
 	renderCardDialogLenient();
 	void checkDuplicates();
 	mustGetEl<HTMLDialogElement>("card-dialog").showModal();
-	mustGetEl<HTMLTextAreaElement>("card-term-input").focus();
+	if (clozeOnly) mustGetEl<HTMLButtonElement>("card-cloze-ai-btn").focus();
+	else mustGetEl<HTMLTextAreaElement>("card-term-input").focus();
 }
 
 async function persistCardFromDialog(closeAfter: boolean): Promise<void> {
 	if (!activeFolderId) return;
+	if (isClozeOnlyEdit() && editingCard) {
+		await saveCard({ ...editingCard, ...buildClozeFields() });
+		await deps.onDataMutated();
+		await renderProjectOverview(activeFolderId);
+		editingCard = null;
+		hideTranslationPopover();
+		mustGetEl<HTMLDialogElement>("card-dialog").close();
+		return;
+	}
+
 	const term = mustGetEl<HTMLTextAreaElement>("card-term-input").value.trim();
 	const def = mustGetEl<HTMLTextAreaElement>("card-def-input").value.trim();
 	const note = mustGetEl<HTMLTextAreaElement>("card-note-input").value.trim();
@@ -261,11 +349,13 @@ async function persistCardFromDialog(closeAfter: boolean): Promise<void> {
 		return;
 	}
 
+	const clozeFields = buildClozeFields();
 	const nextCard: Card = editingCard
 		? {
 				...editingCard,
 				term,
 				def,
+				...clozeFields,
 				...(note ? { note } : { note: undefined }),
 				...(pendingImgWebp ? { imgWebp: pendingImgWebp } : { imgWebp: undefined }),
 			}
@@ -274,6 +364,7 @@ async function persistCardFromDialog(closeAfter: boolean): Promise<void> {
 				folderId: activeFolderId,
 				term,
 				def,
+				...clozeFields,
 				...(note ? { note } : {}),
 				...(pendingImgWebp ? { imgWebp: pendingImgWebp } : {}),
 				status: "offen",
@@ -328,7 +419,7 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 	const settings = deps.getSettings();
 
 	const backBtn = mustGetEl<HTMLButtonElement>("project-back-btn");
-	backBtn.textContent = folder.parentId ? "‹ Übergeordneter Ordner" : "‹ Hauptübersicht";
+	backBtn.textContent = folder.parentId ? "‹ Übergeordneter Ordner" : "‹ Hauptbildschirm";
 	mustGetEl<HTMLElement>("project-title").textContent = folder.name;
 	mustGetEl<HTMLElement>("project-archived-badge").classList.toggle("hidden", !folder.archived);
 
@@ -434,6 +525,15 @@ export async function renderProjectOverview(folderId: string): Promise<void> {
 			el("div", { className: "row-sub", text: card.def }),
 		);
 		if (card.note) textCol.append(el("div", { className: "row-note", text: card.note }));
+		if (hasClozeConfig(card)) {
+			textCol.append(
+				el(
+					"div",
+					{ className: "cloze-badge-row" },
+					el("span", { className: "cloze-badge", text: "Lückentext" }),
+				),
+			);
+		}
 
 		const leftWrap = el("div", { className: "card-row-main" }, dot, textCol);
 		if (card.imgWebp) {
@@ -573,7 +673,42 @@ export function initProjectOverview(nextDeps: ProjectOverviewDeps): void {
 		void checkDuplicates();
 	});
 	defInput.addEventListener("input", () => {
+		renderClozeEditorTokens();
 		void checkDuplicates();
+	});
+
+	mustGetEl<HTMLButtonElement>("card-cloze-ai-btn").addEventListener("click", () => {
+		if (clozeAiBusy) return;
+		const term = termInput.value.trim();
+		const def = defInput.value.trim();
+		if (!def) {
+			setClozeStatus("Bitte zuerst eine Antwort eingeben.");
+			return;
+		}
+		clozeAiBusy = true;
+		const aiBtn = mustGetEl<HTMLButtonElement>("card-cloze-ai-btn");
+		aiBtn.disabled = true;
+		setClozeStatus("KI schlägt Lücken vor …");
+		void (async () => {
+			try {
+				const suggestion = await suggestClozeWithDeepSeek(term, def);
+				pendingClozeBlanks.clear();
+				for (const idx of suggestion.blanks) pendingClozeBlanks.add(idx);
+				if (suggestion.distractors.length > 0) {
+					mustGetEl<HTMLInputElement>("card-cloze-distractors").value =
+						suggestion.distractors.join(", ");
+				}
+				setClozeStatus(
+					`${suggestion.blanks.length} Lücken vorgeschlagen. Tippe Wörter zum Anpassen.`,
+				);
+			} catch (err) {
+				setClozeStatus(err instanceof Error ? err.message : String(err));
+			} finally {
+				clozeAiBusy = false;
+				aiBtn.disabled = false;
+				renderClozeEditorTokens();
+			}
+		})();
 	});
 
 	mustGetEl<HTMLButtonElement>("apply-translation-btn").addEventListener("click", () => {

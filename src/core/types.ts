@@ -2,7 +2,7 @@ export type CardStatus = "offen" | "richtig" | "mittel" | "falsch";
 
 export type CardBox = 1 | 2 | 3 | 4;
 
-export type StudyDirection = "fwd" | "rev";
+export type StudyDirection = "fwd" | "rev" | "cloze";
 
 export type ThemeMode = "auto" | "light" | "dark";
 
@@ -25,8 +25,12 @@ export interface Card {
 	imgWebp?: string;
 	status: CardStatus;
 	statusRev: CardStatus;
+	statusCloze?: CardStatus;
 	box?: CardBox;
 	boxRev?: CardBox;
+	boxCloze?: CardBox;
+	clozeBlanks?: number[];
+	clozeDistractors?: string[];
 	star?: boolean;
 	lenient?: string[];
 	lenientRev?: string[];
